@@ -1,5 +1,6 @@
 package cadkit.parametric;
 
+import cadkit.parametric.DocumentHxon;
 import cadkit.parametric.DocumentHxonSchema.HxonPart;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sketch.ProfileCurve;
@@ -9,6 +10,7 @@ import componentkit.FeatureGraphLowerer.LoweredPlane3D;
 import componentkit.FeatureGraphLowerer.LoweredPoint2D;
 import componentkit.FeatureGraphProgram;
 import std.collections.ReadonlyArray;
+import std.document.Block;
 import std.expression.Units;
 import std.schema.HxonDocument;
 
@@ -35,6 +37,41 @@ class FeatureGraphLowerer {
       ?targetOutputId:String):Null<LoweredFeatureGraph> {
     return componentkit.FeatureGraphLowerer.tryLowerParsedDocument(hxon.document, null, solvedProfiles,
       targetOutputId);
+  }
+
+  /**
+   * Sample every active `ConstrainedSketchFeature` in an evaluated `DocumentHxon` into a
+   * `Map<blockId, SolvedSketchProfile>` so `tryLowerDocument` lowers constrained-sketch parts
+   * consistently across both desktop live-drag preview and headless `cad.check_fast_preview`.
+   */
+  public static function solvedProfilesFromDocument(doc:DocumentHxon,
+      arcSegments:Int = 32):Map<String, SolvedSketchProfile> {
+    final profiles = new Map<String, SolvedSketchProfile>();
+    if (doc.hxon.document.roots.length == 0) return profiles;
+    final idByFeature = new Map<Int, String>();
+    final constrainedBlocks:Array<{id:String, feat:ConstrainedSketchFeature}> = [];
+    function visit(block:Block):Void {
+      final id = block.id;
+      if (id != null) {
+        final feat = doc.featureByBlockId(id);
+        if (feat != null) {
+          idByFeature.set(feat.id.toInt(), id);
+          if (block.kind == "constrained" && feat.active) {
+            final sketch = feat as? ConstrainedSketchFeature;
+            if (sketch != null) constrainedBlocks.push({id: id, feat: sketch});
+          }
+        }
+      }
+      for (child in block.children) visit(child);
+    }
+    visit(doc.hxon.document.roots[0]);
+    for (entry in constrainedBlocks) {
+      final sup = entry.feat.support;
+      final supportId = sup == null ? null : idByFeature.get(sup.id.toInt());
+      final lowered = profileFromSolvedSketch(entry.feat, supportId, arcSegments);
+      if (lowered != null) profiles.set(entry.id, lowered);
+    }
+    return profiles;
   }
 
   /** Sample an already-solved `ConstrainedSketchFeature` (lines, arcs, circles, inner cutouts) into

@@ -660,23 +660,10 @@ class HxonPartProject implements std.Observable {
   function solvedProfilesForFastPreview():Map<String, SolvedSketchProfile> {
     if (cachedSolvedProfiles != null && cachedSolvedProfilesRevision == revision)
       return cachedSolvedProfiles;
-    final profiles = new Map<String, SolvedSketchProfile>();
     final doc = current.partDocument;
-    if (doc != null) {
-      final nodes = current.sceneTree();
-      for (node in nodes) {
-        if (node.kind != "constrained") continue;
-        final feat = doc.featureByBlockId(node.id) as? ConstrainedSketchFeature;
-        if (feat == null || !feat.active) continue;
-        var supportId:Null<String> = null;
-        if (feat.support != null) {
-          final supNode = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == feat.support);
-          supportId = supNode?.id;
-        }
-        final lowered = FeatureGraphLowerer.profileFromSolvedSketch(feat, supportId, 32);
-        if (lowered != null) profiles.set(node.id, lowered);
-      }
-    }
+    final profiles = doc != null
+      ? FeatureGraphLowerer.solvedProfilesFromDocument(doc, 32)
+      : new Map<String, SolvedSketchProfile>();
     cachedSolvedProfiles = profiles;
     cachedSolvedProfilesRevision = revision;
     return profiles;
