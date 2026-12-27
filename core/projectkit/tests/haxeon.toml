@@ -7,6 +7,7 @@ outputDir = "build"
 name = "projectkit-tests"
 
 [dependencies]
+haxeon-mcp = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 drawingkit = { workspace = true }
 materialkit = { workspace = true }

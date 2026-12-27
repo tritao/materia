@@ -6,6 +6,7 @@ entry = "Main"
 name = "archkit-ifc"
 
 [dependencies]
+haxeon-document = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 "framingkit.authoring" = { workspace = true }
 "framingkit.geometry" = { workspace = true }

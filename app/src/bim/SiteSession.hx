@@ -16,10 +16,10 @@ import deliverykit.SiteBudget;
 import deliverykit.SiteCheck;
 import deliverykit.SiteDocument;
 import nativekit.scene.GeometryData;
-import projectkit.authoring.DocumentVariant;
 import projectkit.scene.SceneObjectData;
 import std.Exception;
 import std.Observable;
+import std.document.DocumentVariant;
 import std.fs.Files;
 import std.fs.Path;
 

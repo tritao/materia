@@ -1,8 +1,8 @@
 package projectkit.scene;
 
-import projectkit.authoring.DocumentVariant;
 import projectkit.authoring.ProjectModel.ProjectContent;
 import projectkit.authoring.ProjectReader;
+import std.document.DocumentVariant;
 import std.fs.Path;
 
 /** Files given to the editor together, such as a building variant with the files it builds on, or a folder of designs. */

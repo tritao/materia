@@ -5,7 +5,7 @@ import MateriaMcpMain.serve;
 import archkit.Plan;
 import cadkit.parametric.BlueprintCompiler;
 import componentkit.Blueprint;
-import projectkit.commands.McpProtocol;
+import haxeon.mcp.McpProtocol;
 import std.bytes.Bytes;
 import std.fs.Files;
 import std.fs.TempDir;

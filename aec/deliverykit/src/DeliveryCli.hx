@@ -12,9 +12,9 @@ import framingkit.ShopPanels.ShopPanel;
 import framingkit.authoring.FramingAuthoring;
 import framingkit.authoring.FramingPipeline;
 import projectkit.authoring.ComponentAssembly;
-import projectkit.authoring.DocumentVariant;
 import std.bytes.Bytes;
 import std.document.Document;
+import std.document.DocumentVariant;
 import std.fs.Files;
 import std.fs.Path;
 #if !wasm

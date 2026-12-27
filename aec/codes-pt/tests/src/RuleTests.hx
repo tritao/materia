@@ -3,7 +3,7 @@ import archkit.FloorMeasure.FloorSpan;
 import archkit.Plan;
 import codes.pt.ClearFloor;
 import codes.pt.Rule.RuleResult;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 import std.test.Expect;
 
 function loadHouseSource(name:String):String {

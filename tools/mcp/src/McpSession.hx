@@ -15,21 +15,21 @@ import componentkit.commands.BlueprintCommandHandler;
 import componentkit.commands.BlueprintCommandService.blueprintCommands;
 import deliverykit.commands.AecCommandHandler;
 import deliverykit.commands.AecCommandService.aecCommands;
+import haxeon.mcp.CommandError;
+import haxeon.mcp.CommandRegistry;
+import haxeon.mcp.McpProtocol;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.HxonInput;
 import nativekit.sim.commands.SimulationCommandHandler;
 import nativekit.sim.commands.SimulationCommandService.simulationCommands;
-import projectkit.authoring.DocumentVariant;
-import projectkit.commands.CommandError;
-import projectkit.commands.CommandRegistry;
 import projectkit.commands.DrawingCommandHandler;
 import projectkit.commands.DrawingCommandService.drawingCommands;
-import projectkit.commands.McpProtocol;
 import projectkit.commands.ProjectCommandHandler;
 import projectkit.commands.ProjectCommandService;
 import projectkit.commands.ProjectCommandService.projectCommands;
 import spatialkit.Vec3;
+import std.document.DocumentVariant;
 import stockkit.commands.StockCommandHandler;
 import stockkit.commands.StockCommandService.stockCommands;
 import toolpathkit.path.ToolpathProgram;
@@ -105,7 +105,7 @@ class McpSession implements std.Disposable {
     if (want("cnc")) registry.register(cncCommands(cnc));
     if (want("stock")) registry.register(stockCommands(stock));
     if (want("simulation")) registry.register(simulationCommands(simulation));
-    return new McpProtocol(registry, "0.1.0");
+    return new McpProtocol(registry, "0.1.0", "materia");
   }
 
   public function dispose():Void {

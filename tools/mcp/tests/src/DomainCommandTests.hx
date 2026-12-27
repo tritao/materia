@@ -7,8 +7,8 @@ import cadkit.commands.CadCommandService.cadCommands;
 import cnckit.commands.CncCommandHandler;
 import cnckit.commands.CncCommandService;
 import cnckit.commands.CncCommandService.cncCommands;
-import projectkit.commands.CommandRegistry;
-import projectkit.commands.McpProtocol;
+import haxeon.mcp.CommandRegistry;
+import haxeon.mcp.McpProtocol;
 import nativekit.sim.commands.SimulationCommandHandler;
 import nativekit.sim.commands.SimulationCommandService;
 import nativekit.sim.commands.SimulationCommandService.simulationCommands;
@@ -30,7 +30,7 @@ private class Client {
   public function new(commands:Array<ServiceMethodInfo>) {
     final registry = new CommandRegistry();
     registry.register(commands);
-    protocol = new McpProtocol(registry, "test");
+    protocol = new McpProtocol(registry, "test", "materia");
   }
 
   function call(name:String, args:String):JsonValue {

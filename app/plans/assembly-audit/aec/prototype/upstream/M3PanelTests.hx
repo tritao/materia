@@ -10,7 +10,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 import std.test.Expect;
 
 final base = Embed.text("../../../../../../../aec/framingkit/examples/housing-t2-m3.hxon");

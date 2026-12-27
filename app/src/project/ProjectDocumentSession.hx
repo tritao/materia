@@ -51,7 +51,6 @@ import materialkit.MaterialDef;
 import nativekit.scene.GeometryData;
 import processkit.foam.WireCutJob;
 import processkit.session.RobotMotionTrack;
-import projectkit.authoring.DocumentVariant;
 import projectkit.presentation.PresentationEdits.AuthoredPresentation;
 import projectkit.scene.HxonFileWatcher;
 import projectkit.scene.ProjectSceneId;
@@ -59,6 +58,7 @@ import projectkit.scene.SceneObjectData;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
+import std.document.DocumentVariant;
 import toolpathkit.motion.CncJob;
 
 /** Which source owns assembly edits. */

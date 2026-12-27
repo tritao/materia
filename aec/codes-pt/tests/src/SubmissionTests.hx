@@ -2,7 +2,7 @@ import archkit.Plan;
 import codes.pt.Specialty;
 import codes.pt.Submission;
 import codes.pt.SubmissionDetails;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 import std.test.Expect;
 
 function withSheets(raw:String):String {

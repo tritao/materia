@@ -1,10 +1,10 @@
 package app.cad;
 
 import archkit.BuildingInput;
-import projectkit.authoring.DocumentVariant;
 import std.bytes.Bytes;
 import std.document.Block;
 import std.document.Document;
+import std.document.DocumentVariant;
 import std.document.Field;
 import std.document.ImportResolver;
 import std.expression.Units;

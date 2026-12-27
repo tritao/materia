@@ -24,7 +24,7 @@ import deliverykit.WallLiningBudget.WallLiningConfig;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.authoring.ComponentLockfile;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 import std.expression.Value;
 import std.test.Expect;
 import std.time.DateTime;

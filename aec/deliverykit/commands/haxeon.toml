@@ -6,6 +6,8 @@ rootPackage = "deliverykit.commands"
 name = "deliverykit.commands"
 
 [dependencies]
+haxeon-document = { workspace = true }
+haxeon-mcp = { workspace = true }
 archkit = { workspace = true }
 codes-pt = { workspace = true }
 deliverykit = { workspace = true }

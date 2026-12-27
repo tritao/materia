@@ -27,7 +27,7 @@ import framingkit.authoring.MepIntent.MepEndpoint;
 import framingkit.authoring.MepIntent.MepPlanIntent;
 import framingkit.authoring.MepIntent.RoutingCorridor;
 import framingkit.authoring.MepRouter;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 import std.expression.Value;
 import std.fs.Files;
 import std.fs.Path;

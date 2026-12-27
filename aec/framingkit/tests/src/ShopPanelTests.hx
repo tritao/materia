@@ -8,7 +8,7 @@ import framingkit.ShopPanels.ShopPanel;
 import framingkit.authoring.CableRun;
 import framingkit.authoring.FramingPipeline;
 import framingkit.authoring.WorkshopFrame;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 import std.test.Expect;
 
 final change = Embed.text("../../examples/housing-panels.hxon");

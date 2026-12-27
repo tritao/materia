@@ -1,7 +1,7 @@
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
 import framingkit.authoring.FramingAuthoring;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 import std.fs.Files;
 import std.process.Environment;
 

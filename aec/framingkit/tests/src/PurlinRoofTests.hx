@@ -4,7 +4,7 @@ import deliverykit.HousingCost.HousingPrices;
 import deliverykit.HousingMeasures;
 import framingkit.PurlinRoof;
 import framingkit.authoring.FramingPipeline;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 import std.test.Expect;
 
 final shared = Embed.text("../../examples/housing-z-roof.hxon");

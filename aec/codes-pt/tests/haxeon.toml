@@ -6,6 +6,7 @@ rootPackage = "codes.pt.tests"
 name = "codes-pt-tests"
 
 [dependencies]
+haxeon-document = { workspace = true }
 "archkit" = { workspace = true }
 "bimkit.core" = { workspace = true }
 "codes-pt" = { workspace = true }

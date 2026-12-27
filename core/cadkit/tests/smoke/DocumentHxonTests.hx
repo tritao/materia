@@ -13,7 +13,7 @@ import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.sheetmetal.SheetHxon;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 import std.document.StructureEdit;
 import std.expression.Units;
 import std.schema.HxonPath;

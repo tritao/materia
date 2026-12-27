@@ -1,5 +1,6 @@
 package projectkit.commands;
 
+import haxeon.mcp.CommandError;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.AssemblyMate;
 import materia.assembly.AssemblyDefinition.AssemblyVector;

@@ -1,6 +1,6 @@
 package componentkit.commands;
 
-import projectkit.commands.CommandError;
+import haxeon.mcp.CommandError;
 import std.rpc.ServiceDispatch;
 
 /** Parameter override entry (`name` = top-level param or `<occurrenceId>.<inputName>`, `value` = HXON expression). */

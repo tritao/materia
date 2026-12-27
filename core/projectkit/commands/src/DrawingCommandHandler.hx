@@ -1,5 +1,6 @@
 package projectkit.commands;
 
+import haxeon.mcp.CommandError;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.HxonInput;
 import materia.project.SceneArtifact.SceneArtifactPart;

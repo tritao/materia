@@ -1,17 +1,17 @@
+import haxeon.mcp.CommandError;
+import haxeon.mcp.CommandRegistry;
+import haxeon.mcp.McpProtocol;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import projectkit.commands.CommandError;
-import projectkit.commands.CommandRegistry;
-import projectkit.commands.McpProtocol;
-import projectkit.commands.ProjectCommandHandler;
-import projectkit.commands.ProjectCommandService;
-import projectkit.commands.ProjectCommandService.projectCommands;
 import materia.hxon.AssemblyHxon;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
+import projectkit.commands.ProjectCommandHandler;
+import projectkit.commands.ProjectCommandService;
+import projectkit.commands.ProjectCommandService.projectCommands;
 import std.fs.Files;
 import std.fs.TempDir;
 import std.json.Json;
@@ -44,7 +44,7 @@ class CommandTests {
   static function server(handler:ProjectCommandHandler):McpProtocol {
     final registry = new CommandRegistry();
     registry.register(projectCommands(handler));
-    return new McpProtocol(registry, "1.2.3");
+    return new McpProtocol(registry, "1.2.3", "materia");
   }
 
   static function ask(server:McpProtocol, message:String):JsonValue {

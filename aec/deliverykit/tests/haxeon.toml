@@ -6,6 +6,7 @@ rootPackage = "deliverykit.tests"
 name = "deliverykit-tests"
 
 [dependencies]
+haxeon-document = { workspace = true }
 "archkit" = { workspace = true }
 "bimkit.core" = { workspace = true }
 "cabinetrykit" = { workspace = true }

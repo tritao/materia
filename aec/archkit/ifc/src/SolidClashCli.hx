@@ -7,7 +7,7 @@ import framingkit.geometry.SolidClashReview;
 import framingkit.geometry.SolidClashReview.ServiceVolume;
 import framingkit.geometry.SolidClashReview.SolidClashOptions;
 import framingkit.geometry.SolidClashReview.SolidClashReport;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 import std.text.StringBuilder;
 
 /** Exact CadKit/OCCT solid clash review CLI for any authored `.hxon` building or variant. */

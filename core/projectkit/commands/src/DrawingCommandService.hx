@@ -1,5 +1,6 @@
 package projectkit.commands;
 
+import haxeon.mcp.CommandError;
 import std.rpc.ServiceDispatch;
 
 /** Parameters for `cad.validate_drawing`. Provide either `path` or `source`. */

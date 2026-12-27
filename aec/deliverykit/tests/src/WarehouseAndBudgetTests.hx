@@ -10,7 +10,7 @@ import deliverykit.SitePackage;
 import framingkit.ConnectionAudit;
 import framingkit.ManufacturingAudit;
 import framingkit.ResolvedFraming;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 import std.test.Expect;
 import std.time.DateTime;
 import supplykit.SupplyAccounting.QuantityBasis;

@@ -6,6 +6,7 @@ rootPackage = "componentkit.commands"
 name = "componentkit.commands"
 
 [dependencies]
+haxeon-mcp = { workspace = true }
 archkit = { workspace = true }
 cabinetrykit = { workspace = true }
 cadkit = { workspace = true }

@@ -4,6 +4,7 @@ import projectkit.authoring.ProjectModel.DocumentKind;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import std.bytes.Bytes;
 import std.document.Document;
+import std.document.DocumentVariant;
 import std.fs.Path;
 import std.fs.Root;
 import std.json.Json;

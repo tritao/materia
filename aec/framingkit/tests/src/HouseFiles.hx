@@ -1,6 +1,6 @@
 import archkit.Plan;
 import framingkit.authoring.FramingPipeline;
-import projectkit.authoring.DocumentVariant;
+import std.document.DocumentVariant;
 #if wasm
 import std.fs.Files;
 import std.fs.Path;

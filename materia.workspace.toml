@@ -87,6 +87,7 @@ haxeon-editor = { path = "haxeon/packages/editor" }
 haxeon-expression = { path = "haxeon/packages/expression" }
 haxeon-gpu = { path = "haxeon/packages/gpu" }
 haxeon-http = { path = "haxeon/packages/http" }
+haxeon-mcp = { path = "haxeon/packages/mcp" }
 haxeon-platform = { path = "haxeon/packages/platform" }
 haxeon-schema = { path = "haxeon/packages/schema" }
 haxeon-ui = { path = "haxeon/packages/ui" }

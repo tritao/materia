@@ -6,6 +6,7 @@ rootPackage = "materia.mcp.tests"
 name = "materia-mcp-tests"
 
 [dependencies]
+haxeon-mcp = { workspace = true }
 archkit = { workspace = true }
 "archkit.commands" = { workspace = true }
 cadkit = { workspace = true }

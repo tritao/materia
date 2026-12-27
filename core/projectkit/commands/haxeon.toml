@@ -6,6 +6,7 @@ rootPackage = "projectkit.commands"
 name = "projectkit.commands"
 
 [dependencies]
+haxeon-mcp = { workspace = true }
 "projectkit.presentation" = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.drawing" = { workspace = true }

@@ -1,6 +1,6 @@
 package deliverykit.commands;
 
-import projectkit.commands.CommandError;
+import haxeon.mcp.CommandError;
 import std.rpc.ServiceDispatch;
 
 /** Parameters for `aec.check_house`. Provide either `path` or `source`. */
