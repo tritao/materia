@@ -1,15 +1,15 @@
 package bimkit.ui;
 
-import bimkit.ui.ArchitectureWorkbenchHooks.FramingFindingInspector;
 import bimkit.core.Building;
-import deliverykit.BuildingWarnings;
-import deliverykit.BuildingWarnings.BuildingWarning;
+import bimkit.ui.ArchitectureWorkbenchHooks.FramingFindingInspector;
+import buildingkit.BuildingWarnings;
+import buildingkit.BuildingWarnings.BuildingWarning;
 import framingkit.ConnectionAudit;
 import framingkit.ResolvedFraming;
 
 /**
  * Editor navigation controller for building warnings. Delegates warning aggregation and counting to
- * `deliverykit.BuildingWarnings` and moves the active editor session to the selected element.
+ * `buildingkit.BuildingWarnings` and moves the active editor session to the selected element.
  */
 class BuildingChecks {
 

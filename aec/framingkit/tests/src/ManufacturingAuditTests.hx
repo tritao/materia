@@ -1,7 +1,7 @@
 import archkit.Plan;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
-import deliverykit.HousingMeasures;
+import buildingkit.HousingMeasures;
 import framingkit.AssemblyPlan;
 import framingkit.AssemblyPlan.KitLimits;
 import framingkit.AssemblyReport;

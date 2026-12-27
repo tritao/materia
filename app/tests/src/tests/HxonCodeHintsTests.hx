@@ -5,7 +5,7 @@ import app.core.hxon.HxonCodeIndex;
 import app.core.hxon.HxonCodeState;
 import archkit.Plan;
 import archkit.WindowBlueprint.WindowBlueprintParams;
-import deliverykit.SiteDocument;
+import buildingkit.SiteDocument;
 import projectkit.authoring.ComponentAssembly;
 import projectkit.drawing.MechanicalDrawingDocument;
 import projectkit.scene.RepositoryFiles;
@@ -234,7 +234,7 @@ Building "House" #1 {
     check(offered('window {\n  operation = |\n}', winCode).join(",") == "fixed,sliding,casement,tilt-and-turn",
       "Wrong window operation choices");
 
-    // 2. `Site` schema (`deliverykit.SiteDocument.schema()`).
+    // 2. `Site` schema (`buildingkit.SiteDocument.schema()`).
     final siteCode = HxonCodeState(SiteDocument.schema().unwrap());
     final siteSrc =
       'Site "Plot" #s1 {\n  terrain "Ground" #t1 {\n    platform "Pad" #p1 {\n      edge = "batter"\n    }\n  }\n}';

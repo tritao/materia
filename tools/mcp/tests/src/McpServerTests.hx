@@ -730,7 +730,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   Expect.that((t2.field("chapters")?.asList()?.length ?? 0) >= 3);
 
   // 2. Industrial warehouse (`warehouse-500.hxon`): reconciled, non-residential, positive totals.
-  final whPath = repoFile("aec/deliverykit/examples/warehouse-500.hxon");
+  final whPath = repoFile("aec/buildingkit/examples/warehouse-500.hxon");
   final wh = call(server, "aec.budget", '{"path":${jsonText(whPath)}}');
   Expect.that(wh.field("is_residential")?.asBool() == false);
   Expect.that(wh.field("reconciled")?.asBool() == true);
@@ -817,7 +817,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   defer session.dispose();
   final server = session.protocol();
 
-  final sitePath = repoFile("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
+  final sitePath = repoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
   final res = call(server, "aec.site_check", '{"path":${jsonText(sitePath)}}');
   Expect.that(res.field("ok")?.asBool() == true);
   Expect.equal(res.field("problems")?.asList()?.length ?? -1, 0);
@@ -857,7 +857,7 @@ function jsonText(text:String):String return Json.print(Text(text));
 
   final t2Path = repoFile("aec/framingkit/examples/housing-t2.hxon");
   final catalogPath = repoFile("core/supplykit/examples/supplies.hxon");
-  final sitePath = repoFile("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
+  final sitePath = repoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
 
   // 1. `aec.export_package` over MCP JSON-RPC writes full package (PDF, SVG, DXF, BOQ, cut lists, manual, compliance).
   final mcpPkgDir = '${directory.path}/mcp-pkg';
@@ -940,7 +940,7 @@ function jsonText(text:String):String return Json.print(Text(text));
   final dotSitePath = '${directory.path}/estate.site.hxon';
   final t1Abs = materia.project.HxonInput.absolutePath(repoFile("aec/framingkit/examples/housing-t1.hxon"));
   final t2Abs = materia.project.HxonInput.absolutePath(repoFile("aec/framingkit/examples/housing-t2.hxon"));
-  final whAbs = materia.project.HxonInput.absolutePath(repoFile("aec/deliverykit/examples/warehouse-500.hxon"));
+  final whAbs = materia.project.HxonInput.absolutePath(repoFile("aec/buildingkit/examples/warehouse-500.hxon"));
   final rawSite = Files.readText(sitePath).unwrap()
     .replace("../../framingkit/examples/housing-t1.hxon", t1Abs)
     .replace("../../framingkit/examples/housing-t2.hxon", t2Abs)
@@ -1835,7 +1835,7 @@ private class PolicyExtension implements componentkit.commands.ExtensionCatalog.
   final xyzPath = repoFile("machines/xyz-stage/xyz-stage.assembly.hxon");
   final legacyAsmPath = repoFile("core/projectkit/examples/bracket-assembly.assembly.hxon");
   final partPath = repoFile("machines/cnc-router/parts/nema-mount-plate.part.hxon");
-  final sitePath = repoFile("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
+  final sitePath = repoFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
   final buildingPath = repoFile("aec/archkit/examples/stack.hxon");
 
   Expect.equal(MateriaCli.resolveHandler(xyzPath, "assembly", catalog)?.id() ?? "", "blueprint-assembly");

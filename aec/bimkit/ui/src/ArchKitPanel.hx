@@ -5,7 +5,7 @@ import app.core.hxon.HxonSchemaInspector;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.SceneSurface;
-import deliverykit.BuildingWarnings.BuildingWarning;
+import buildingkit.BuildingWarnings.BuildingWarning;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

@@ -1,6 +1,6 @@
-import deliverykit.HousingCost;
-import deliverykit.HousingCost.HousingPrices;
-import deliverykit.HousingMeasures;
+import buildingkit.HousingCost;
+import buildingkit.HousingCost.HousingPrices;
+import buildingkit.HousingMeasures;
 import framingkit.authoring.FramingPipeline;
 import std.test.Expect;
 

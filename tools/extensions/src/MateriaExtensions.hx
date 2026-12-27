@@ -3,6 +3,9 @@ package materia.extensions;
 import archkit.BuildingExtension;
 import archkit.FramingExtension;
 import archkit.Plan;
+import buildingkit.KitLockfile;
+import buildingkit.commands.AecCommandHandler;
+import buildingkit.commands.AecCommandService.aecCommands;
 import cadkit.parametric.PartHxonExtension;
 import cadkit.sheetmetal.SheetCommandHandler;
 import cadkit.sheetmetal.SheetCommandService.sheetCommands;
@@ -13,9 +16,6 @@ import componentkit.commands.ExtensionCatalog.ExtensionCapability;
 import componentkit.commands.ExtensionCatalog.ExtensionCommandDomain;
 import componentkit.commands.ExtensionCatalog.ExtensionSessionAccess;
 import componentkit.commands.ExtensionCatalog.MateriaExtension;
-import deliverykit.KitLockfile;
-import deliverykit.commands.AecCommandHandler;
-import deliverykit.commands.AecCommandService.aecCommands;
 import framingkit.authoring.FramingAuthoring;
 import machinekit.blueprints.MachineKitBlueprints;
 import simkit.blueprint.BlueprintMjcfExport.SimkitMjcfExportCapability;
@@ -108,7 +108,7 @@ private class FramingExtensionPlugin implements MateriaExtension {
 private class AecDeliveryExtension implements MateriaExtension {
   public function new() {}
 
-  public function id():String return "deliverykit.commands";
+  public function id():String return "buildingkit.commands";
 
   public function registerBlueprints(registry:ComponentRegistry):Result<Void, String>
     return KitLockfile.registerDefaultBlueprints(registry);

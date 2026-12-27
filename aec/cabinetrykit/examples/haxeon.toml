@@ -7,4 +7,4 @@ name = "cabinetrykit-examples"
 [dependencies]
 "archkit" = { workspace = true }
 "cabinetrykit" = { workspace = true }
-"deliverykit" = { workspace = true }
+"buildingkit" = { workspace = true }

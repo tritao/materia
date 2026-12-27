@@ -5,4 +5,4 @@ entry = "Main"
 name = "framingkit-example"
 
 [dependencies]
-"deliverykit" = { workspace = true }
+"buildingkit" = { workspace = true }

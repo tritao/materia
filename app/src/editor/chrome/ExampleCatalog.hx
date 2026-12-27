@@ -315,7 +315,7 @@ class ExampleCatalog {
       description: ["Industrial steel hall with office core,", "loading doors and BuildingBudget"],
       tag: "Building",
       category: ExampleCategory.Architecture,
-      kind: DesignFile("aec/deliverykit/examples/warehouse-500.hxon")
+      kind: DesignFile("aec/buildingkit/examples/warehouse-500.hxon")
     },
     {
       id: "plot-two-houses-warehouse",
@@ -323,7 +323,7 @@ class ExampleCatalog {
       description: ["Multi-building site with terrain,", "truck access and combined SiteBudget"],
       tag: "Multi-building site",
       category: ExampleCategory.Architecture,
-      kind: DesignFile("aec/deliverykit/examples/plot-two-houses-warehouse.hxon")
+      kind: DesignFile("aec/buildingkit/examples/plot-two-houses-warehouse.hxon")
     }
   ];
 

@@ -1,4 +1,4 @@
-import deliverykit.HousingBoards;
+import buildingkit.HousingBoards;
 import framingkit.WallBoardLayout;
 import framingkit.WallBoardLayout.WallBoardBlank;
 import framingkit.authoring.FramingPipeline;

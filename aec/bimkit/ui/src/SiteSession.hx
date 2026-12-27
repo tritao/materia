@@ -11,12 +11,12 @@ import bimkit.core.Site.PlacedBuilding;
 import bimkit.geometry.FastPreviewModel.FastPreviewCache;
 import bimkit.geometry.FastPreviewModel.FastPreviewStats;
 import bimkit.geometry.LiveModel;
+import buildingkit.AecDeliveryState;
+import buildingkit.SiteBudget;
+import buildingkit.SiteCheck;
+import buildingkit.SiteDocument;
 import cadkit.parametric.CompiledBlueprintCache;
 import cadkit.scene.CadSceneGeometry;
-import deliverykit.AecDeliveryState;
-import deliverykit.SiteBudget;
-import deliverykit.SiteCheck;
-import deliverykit.SiteDocument;
 import nativekit.scene.GeometryData;
 import projectkit.scene.SceneObjectData;
 import std.Exception;
@@ -49,7 +49,7 @@ typedef PreparedSiteScene = {
 /**
  * Multi-building `Site` document session for Materia's desktop editor.
  *
- * Loads a root `Site` `.hxon` document via `deliverykit.SiteDocument` (resolving each building with
+ * Loads a root `Site` `.hxon` document via `buildingkit.SiteDocument` (resolving each building with
  * `FramingAuthoring.extension()`), runs live `SiteCheck` (setbacks, clearances, coverage, truck
  * access corridors, earthworks, drainage) and `SiteBudget`, composes all placed buildings via
  * `FastPreviewModel` + `SiteSession`-owned `FastPreviewCache` instances (reused across repeated

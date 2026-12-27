@@ -1,7 +1,7 @@
-import deliverykit.HousingCost;
-import deliverykit.HousingCost.HousingPrices;
-import deliverykit.HousingCost.PriceLine;
-import deliverykit.HousingMeasures;
+import buildingkit.HousingCost;
+import buildingkit.HousingCost.HousingPrices;
+import buildingkit.HousingCost.PriceLine;
+import buildingkit.HousingMeasures;
 import framingkit.ManufacturingAudit;
 import framingkit.ProductionPlan;
 import framingkit.ProductionPlan.ProductionLimits;

@@ -1,7 +1,7 @@
 import PhysicalView.Piece;
 import archkit.Plan;
+import buildingkit.HousingFitout;
 import cabinetrykit.BaseCabinets;
-import deliverykit.HousingFitout;
 import framingkit.ResolvedFraming;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;

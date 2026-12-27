@@ -2,7 +2,7 @@
 
 Zero-OCCT, zero-filesystem browser AEC studio, live HXON editor, and configurator built directly on
 top of Materia's pure-data AEC kits (`archkit`, `bimkit`, `bimkit.core`, `framingkit`, `framingkit.authoring`,
-`codes-pt`, `deliverykit`, `supplykit`, `drawingkit`, and `std.schema.HxonAssist`).
+`codes-pt`, `buildingkit`, `supplykit`, `drawingkit`, and `std.schema.HxonAssist`).
 
 ## Embedded Canonical Buildings
 

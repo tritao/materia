@@ -1,7 +1,7 @@
 import archkit.Plan;
-import deliverykit.HousingCost;
-import deliverykit.HousingCost.HousingPrices;
-import deliverykit.HousingMeasures;
+import buildingkit.HousingCost;
+import buildingkit.HousingCost.HousingPrices;
+import buildingkit.HousingMeasures;
 import framingkit.PurlinRoof;
 import framingkit.authoring.FramingPipeline;
 import std.document.DocumentVariant;

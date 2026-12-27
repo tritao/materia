@@ -11530,7 +11530,7 @@
      "name": "BuildingChecks",
      "kind": "class",
      "file": "aec/bimkit/ui/src/BuildingChecks.hx",
-     "doc": "Editor navigation controller for building warnings. Delegates warning aggregation and counting to\n`deliverykit.BuildingWarnings` and moves the active editor session to the selected element.",
+     "doc": "Editor navigation controller for building warnings. Delegates warning aggregation and counting to\n`buildingkit.BuildingWarnings` and moves the active editor session to the selected element.",
      "fields": [
       {
        "name": "new",
@@ -14911,7 +14911,7 @@
       "Observable",
       "Disposable"
      ],
-     "doc": "Multi-building `Site` document session for Materia's desktop editor.\n\nLoads a root `Site` `.hxon` document via `deliverykit.SiteDocument` (resolving each building with\n`FramingAuthoring.extension()`), runs live `SiteCheck` (setbacks, clearances, coverage, truck\naccess corridors, earthworks, drainage) and `SiteBudget`, composes all placed buildings via\n`FastPreviewModel` + `SiteSession`-owned `FastPreviewCache` instances (reused across repeated\nplacements and hot-reloads) into `SceneSurface` at their exact `(x, y, z, yaw)` world transforms,\nand keeps exact OCCT `LiveModel` compilation opt-in/lazy via `liveModelFor(...)`.",
+     "doc": "Multi-building `Site` document session for Materia's desktop editor.\n\nLoads a root `Site` `.hxon` document via `buildingkit.SiteDocument` (resolving each building with\n`FramingAuthoring.extension()`), runs live `SiteCheck` (setbacks, clearances, coverage, truck\naccess corridors, earthworks, drainage) and `SiteBudget`, composes all placed buildings via\n`FastPreviewModel` + `SiteSession`-owned `FastPreviewCache` instances (reused across repeated\nplacements and hot-reloads) into `SceneSurface` at their exact `(x, y, z, yaw)` world transforms,\nand keeps exact OCCT `LiveModel` compilation opt-in/lazy via `liveModelFor(...)`.",
      "fields": [
       {
        "name": "BUILDING_PREFIX",

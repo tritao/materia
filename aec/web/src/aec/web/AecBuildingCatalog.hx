@@ -24,7 +24,7 @@ class AecBuildingCatalog {
   static final SRC_HOUSING_T2 = Embed.text("../../../../framingkit/examples/housing-t2.hxon");
   static final SRC_HOUSING_T3 = Embed.text("../../../../framingkit/examples/housing-t3.hxon");
   static final SRC_HOUSING_TWO_STOREY_HIP = Embed.text("../../../../framingkit/examples/housing-two-storey-hip.hxon");
-  static final SRC_WAREHOUSE_500 = Embed.text("../../../../deliverykit/examples/warehouse-500.hxon");
+  static final SRC_WAREHOUSE_500 = Embed.text("../../../../buildingkit/examples/warehouse-500.hxon");
 
   static final PRESETS:Array<AecBuildingPreset> = [
     AecBuildingPreset("housing-t1",
@@ -55,7 +55,7 @@ class AecBuildingCatalog {
       "Warehouse 500",
       "Industrial Steel",
       "25 × 20 m · 500 m² · 6 m clear height · 3-phase MEP",
-      "aec/deliverykit/examples/warehouse-500.hxon",
+      "aec/buildingkit/examples/warehouse-500.hxon",
       SRC_WAREHOUSE_500)
   ];
 

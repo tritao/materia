@@ -27,7 +27,7 @@ drawingkit = { workspace = true }
 "archkit-ifc" = { workspace = true }
 "cabinetrykit" = { workspace = true }
 "codes-pt" = { workspace = true }
-"deliverykit" = { workspace = true }
+"buildingkit" = { workspace = true }
 "supplykit" = { workspace = true }
 "materialkit" = { workspace = true }
 "terrainkit" = { workspace = true }

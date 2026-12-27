@@ -1,7 +1,7 @@
 package bimkit.ui;
 
 import app.core.editor.viewport.ViewportOverlayCard;
-import deliverykit.BuildingWarnings.BuildingWarning;
+import buildingkit.BuildingWarnings.BuildingWarning;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;

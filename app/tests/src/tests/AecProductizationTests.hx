@@ -1,14 +1,5 @@
 package tests;
 
-import bimkit.ui.ArchKitPanel;
-import bimkit.ui.FloorPlanEdit.PlanFrame;
-import bimkit.ui.FloorPlanRenderer;
-import bimkit.ui.SheetInspector;
-import bimkit.ui.SiteSession;
-import simkit.blueprint.ui.BlueprintAssemblySession;
-import cadkit.ui.HxonDocumentSession;
-import bimkit.ui.AecDeliveryPanel;
-import simkit.blueprint.ui.BlueprintInspectorPanel;
 import app.editor.chrome.ExampleCatalog;
 import app.editor.chrome.ExampleCatalog.ExampleCategory;
 import app.project.ProjectDocumentSession;
@@ -25,15 +16,24 @@ import archkit.QuantityState;
 import archkit.RoomSchedule;
 import archkit.Sheets;
 import archkit.WallDimensions;
+import bimkit.ui.AecDeliveryPanel;
+import bimkit.ui.ArchKitPanel;
+import bimkit.ui.FloorPlanEdit.PlanFrame;
+import bimkit.ui.FloorPlanRenderer;
+import bimkit.ui.SheetInspector;
+import bimkit.ui.SiteSession;
+import buildingkit.AecDeliveryState;
 import cabinetrykit.KitchenCabinetBlueprint;
+import cadkit.ui.HxonDocumentSession;
 import componentkit.ComponentRegistry;
-import deliverykit.AecDeliveryState;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.theme.Theme;
 import machinekit.blueprints.ServoBlueprint;
 import projectkit.authoring.ComponentAssembly.InsertComponentOptions;
 import projectkit.scene.RepositoryFiles;
+import simkit.blueprint.ui.BlueprintAssemblySession;
+import simkit.blueprint.ui.BlueprintInspectorPanel;
 import std.document.DocumentVariant;
 import std.expression.Value;
 import std.fs.Files;
@@ -188,7 +188,7 @@ class AecProductizationTests {
       "AecDeliveryPanel renders Wall-Linings KPI cards");
 
     // 3. Multi-building SiteCheck on plot-two-houses-warehouse.hxon
-    final sitePath = RepositoryFiles.resolve("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
+    final sitePath = RepositoryFiles.resolve("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
     final siteCheck = state.refreshSitePath(sitePath).unwrap();
     check(state.hasSiteReport && state.siteCheck == siteCheck, "site delivery state active");
     check(siteCheck.buildingCount == 3, 'expected 3 buildings on estate plot, got ${siteCheck.buildingCount}');
@@ -359,7 +359,7 @@ class AecProductizationTests {
     final tokens = Theme.light().tokens;
 
     // 1. Open plot-two-houses-warehouse.hxon directly in ProjectDocumentSession!
-    final sitePath = RepositoryFiles.resolve("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
+    final sitePath = RepositoryFiles.resolve("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
     final session = ProjectDocumentSession(false);
     defer session.dispose();
     session.open(sitePath);

@@ -1,0 +1,25 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "buildingkit"
+
+[package]
+name = "buildingkit"
+
+[dependencies]
+"archkit" = { workspace = true }
+"bimkit" = { workspace = true }
+"bimkit.core" = { workspace = true }
+"cabinetrykit" = { workspace = true }
+"codes-pt" = { workspace = true }
+"componentkit" = { workspace = true }
+"framingkit" = { workspace = true }
+"framingkit.authoring" = { workspace = true }
+"haxeon-document" = { workspace = true }
+"haxeon-expression" = { workspace = true }
+"haxeon-schema" = { workspace = true }
+"projectkit.authoring" = { workspace = true }
+"supplykit" = { workspace = true }
+"terrainkit" = { workspace = true }
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

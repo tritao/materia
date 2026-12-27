@@ -7,9 +7,9 @@ import bimkit.ui.AecDeliveryPanel;
 import bimkit.ui.ArchKitPanel;
 import bimkit.ui.ArchitectureGeometry;
 import bimkit.ui.ArchitectureInspector;
+import buildingkit.SiteDocument;
 import cadkit.ui.HxonDocumentSession;
 import codes.pt.Rule.RuleStatus;
-import deliverykit.SiteDocument;
 import framingkit.ConnectionAudit.AuditFinding;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
@@ -452,7 +452,7 @@ assembly "Drive Cell" #asm_cell {
 ';
 
   static function testSiteHxonSourceLinks():Void {
-    final sitePath = RepositoryFiles.resolve("aec/deliverykit/examples/plot-two-houses-warehouse.hxon");
+    final sitePath = RepositoryFiles.resolve("aec/buildingkit/examples/plot-two-houses-warehouse.hxon");
     final loadedSite = SiteDocument.load(sitePath).unwrap();
     check(loadedSite.site.buildings.length == 3, "plot-two-houses-warehouse.hxon loads 3 placed buildings");
 

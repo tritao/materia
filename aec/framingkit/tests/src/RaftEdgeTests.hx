@@ -1,6 +1,6 @@
 import bimkit.core.QuantitySchedule;
 import bimkit.core.Section;
-import deliverykit.HousingMeasures;
+import buildingkit.HousingMeasures;
 import framingkit.RoomCourse;
 import framingkit.authoring.FramingPipeline;
 import std.test.Expect;

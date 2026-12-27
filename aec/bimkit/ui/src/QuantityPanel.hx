@@ -15,8 +15,8 @@ import archkit.Schedules;
 import bimkit.core.QuantitySchedule.QuantityOption;
 import bimkit.core.QuantitySchedule.QuantityRow;
 import bimkit.core.QuantitySchedule.QuantitySummary;
+import buildingkit.HousingCostState;
 import cabinetrykit.BaseCabinets;
-import deliverykit.HousingCostState;
 import materia.project.FileAccess;
 import std.Exception;
 import std.fs.Path;
@@ -422,7 +422,7 @@ class QuantityPanel {
     if (exporting) pushText(rows, "exporting", editor.sheets.exportLabel);
     if (costs.message != "") pushText(rows, "costStatus", costs.message);
     if (current != null && baseline != null) {
-      final before = deliverykit.HousingCost(baseline, current.prices);
+      final before = buildingkit.HousingCost(baseline, current.prices);
       pushLine(rows, "compareTools", [
         Keyed("pin", Button("Replace baseline", null,
           () -> costs.pinCurrentAsBaseline(), !pending && baseline != current.measures)),
@@ -444,7 +444,7 @@ class QuantityPanel {
           + (b > a ? "+" : "") + delta + ")");
       }
       comparison("hours", "Estimated unpaid hours", before.hours, current.hours);
-      for (key in deliverykit.HousingCost.summary)
+      for (key in buildingkit.HousingCost.summary)
         comparison(key, key.replace("_", " "), before.get(key), current.get(key));
       pushText(rows, "quantities", "Measured quantities");
       final keys = baseline.keys.copy();

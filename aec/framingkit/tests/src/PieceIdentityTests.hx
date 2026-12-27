@@ -1,5 +1,5 @@
 import archkit.Plan;
-import deliverykit.HousingMeasures;
+import buildingkit.HousingMeasures;
 import framingkit.ManufacturingAudit;
 import framingkit.PieceIdentity;
 import framingkit.ResolvedFraming;
