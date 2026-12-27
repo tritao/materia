@@ -91,7 +91,7 @@ class EditorSessionManager {
 
   /** Retained by what it observes; the log's text area observes its document. */
   public static function consolePanel(app:ReferenceEditorApp, _context:BuildContext):View {
-    final style = ReferenceEditorApp.fillStyle();
+    final style = EditorStyles.fillStyle();
     style.padding = Insets(12.0, 12.0, 12.0, 12.0);
     style.background = app.appearance.theme.tokens.surface;
     final rows:Array<Keyed> = [];
@@ -102,7 +102,7 @@ class EditorSessionManager {
       rows.push(Keyed("stale-discard",
         app.sceneAction("editor.discard-stale-edits", "Discard stale edits", IconName.Trash)));
     }
-    final logStyle = ReferenceEditorApp.fillStyle();
+    final logStyle = EditorStyles.fillStyle();
     logStyle.padding = Insets(4.0, 2.0, 4.0, 2.0);
     logStyle.background = app.appearance.theme.tokens.surface;
     final logView = TextField(style: logStyle, label: "Console output",
@@ -120,7 +120,7 @@ class EditorSessionManager {
     };
     rows.unshift(Keyed("header",
       Row([
-        Keyed("heading", app.sectionHeading("CONSOLE")),
+        Keyed("heading", EditorStyles.sectionHeading("CONSOLE", app.appearance.theme.tokens)),
         Keyed("space", Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
         Keyed("copy-all", copyAll)
       ],
@@ -170,8 +170,8 @@ class EditorSessionManager {
       app.applyTheme(dark ? Theme.dark() : Theme.light());
     }, null, null, () -> app.appearance.dark));
     final openPalette = Command("editor.command-palette", "Open command palette", () -> {
-      app.paletteVisible = true;
-      app.contextMenuVisible = false;
+      app.chrome.paletteVisible = true;
+      app.chrome.contextMenuVisible = false;
       app.invalidateView();
     }, Shortcut(UiKey.K, UiModifier.Control), () -> !app.documents.blocked());
     openPalette.addShortcut(Shortcut(UiKey.P, UiModifier.Control));
@@ -248,7 +248,7 @@ class EditorSessionManager {
       app.log("Document configuration replaced");
       app.lastFailure = null;
       app.sceneGeneration = app.session.generation;
-      app.visibilityPopupVisible = false;
+      app.chrome.visibilityPopupVisible = false;
       if (MachineControlModel.axes(app.session).length > 0) {
         if (!app.workspace.isOpen("machine-control")) app.workspace.open("machine-control", "inspector");
         app.workspace.activate("machine-control");
@@ -259,13 +259,13 @@ class EditorSessionManager {
       app.treeModel.onVisibilityChanged = () -> {
         app.invalidateView();
       };
-      app.treeModel.setFilter(app.hierarchySearch);
+      app.treeModel.setFilter(app.chrome.hierarchySearch);
       app.inspectionCamera.dispose();
       app.perspectiveViewport?.dispose();
       final nextViewport = app.hostContext == null ? null : EditorPerspectiveViewport("scene-perspective",
         app.scene,
         app.hostContext);
-      app.perspectiveViewport = nextViewport;
+      app.setPerspectiveViewport(nextViewport);
       if (nextViewport != null) {
         nextViewport.selectionTree = app.treeModel;
         nextViewport.setSampleCount(app.antialiasing);
@@ -286,8 +286,8 @@ class EditorSessionManager {
     app.syncHxonWatcher();
     app.observeScene();
     app.updateCommandContext();
-    app.paletteVisible = false;
-    app.contextMenuVisible = false;
+    app.chrome.paletteVisible = false;
+    app.chrome.contextMenuVisible = false;
   }
 
   /** Switches dock layout and toolbar emphasis; the document, selection, and history are untouched. */
@@ -296,7 +296,7 @@ class EditorSessionManager {
     app.machineControlPanel.cancelGesture();
     if (next != EditorMode.Simulate) app.closeGeometryPreview("Simulate mode was left");
     app.modeSnapshots.set(app.mode.id, app.layoutSnapshot());
-    app.mode = next;
+    app.setMode(next);
     // The mode's default layout backs "Reset workspace" while it is active.
     app.workspace.setDefaultLayout(next == EditorMode.Simulate
       ? EditorWorkspaceLayout.simulateLayout(app.session.missions != null,
@@ -426,48 +426,41 @@ class EditorSessionManager {
 
   /** Opens the Editor Settings dialog on its first category. */
   public static function openSettings(app:ReferenceEditorApp):Void {
-    if (app.settingsPanel == null) {
-      app.settingsPanel = SettingsPanelController(app.preferences.store,
-        app.invalidateView);
-    }
-    if (app.shortcutsPanel == null) {
-      app.shortcutsPanel = ShortcutsPanelController(app.shortcutBindings, app.invalidateView);
-    }
-    app.paletteVisible = false;
-    app.contextMenuVisible = false;
-    app.toolbarMenuVisible = false;
+    final settings = app.settingsPanel ?? SettingsPanelController(app.preferences.store, app.invalidateView);
+    final shortcuts = app.shortcutsPanel ?? ShortcutsPanelController(app.shortcutBindings, app.invalidateView);
+    app.setSettingsPanels(settings, shortcuts);
+    app.chrome.closePopovers();
     app.invalidateView();
   }
 
   public static function showSettingsTab(app:ReferenceEditorApp, tab:String):Void {
     if (tab != "general" && tab != "shortcuts") throw 'Unknown settings tab: $tab';
-    app.settingsTab = tab;
+    app.setSettingsTab(tab);
     app.invalidateView();
   }
 
   public static function closeSettings(app:ReferenceEditorApp):Void {
     if (app.settingsPanel == null) return;
     app.settingsPanel.dispose();
-    app.settingsPanel = null;
-    app.shortcutsPanel = null;
+    app.setSettingsPanels(null, null);
     app.invalidateView();
   }
 
   public static function startRename(app:ReferenceEditorApp, id:String):Void {
     final item = app.scene.object(id);
     if (item == null || !app.canEditObjects()) return;
-    app.renameId = id;
-    app.renameValue = item.label;
-    app.hierarchyMenuVisible = false;
+    app.chrome.renameId = id;
+    app.chrome.renameValue = item.label;
+    app.chrome.hierarchyMenuVisible = false;
     app.invalidateView();
   }
 
   public static function finishRename(app:ReferenceEditorApp):Void {
-    final id = app.renameId;
+    final id = app.chrome.renameId;
     if (id == null) return;
     try {
-      app.scene.setName(id, app.renameValue);
-      app.renameId = null;
+      app.scene.setName(id, app.chrome.renameValue);
+      app.chrome.renameId = null;
       app.lastFailure = null;
       app.invalidateView();
     } catch (error:Exception) app.reportFailure("Rename failed: " + '$error');

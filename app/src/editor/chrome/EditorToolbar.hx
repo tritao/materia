@@ -51,7 +51,7 @@ class EditorToolbar {
     viewportRows.push(Keyed("divider", divider));
     viewportRows.push(Keyed("canvas", SizedBox(canvas, LayoutAxis.grow(), LayoutAxis.grow())));
     for (footer in workbenches.collectViewportFooters(app)) viewportRows.push(footer);
-    return Column(viewportRows, ReferenceEditorApp.fillStyle());
+    return Column(viewportRows, EditorStyles.fillStyle());
   }
 
   /** Navigation, grid and display tools, which drop their labels and then their gaps as the view narrows. */
@@ -125,19 +125,19 @@ class EditorToolbar {
     final toolStyle = LayoutStyle {padding = Insets(padding, 5.0, padding, 5.0), childGap = buttonGap};
 
     final options = Button(cramped ? "" : optionsLabel(compact), toolStyle, null, null, ButtonVariant.Navigation,
-      app.viewportOptionsVisible, [EditorStyles.ToolbarButton], cramped ? IconName.Sliders : null,
+      app.chrome.viewportOptionsVisible, [EditorStyles.ToolbarButton], cramped ? IconName.Sliders : null,
       cramped ? null : IconName.ChevronDown, null, null, null, null,
       Length.px(12.0),
       "View options, grid spacing " + spacing + " m", event -> {
-        if (app.viewportOptionsVisible) {
-          app.viewportOptionsVisible = false;
+        if (app.chrome.viewportOptionsVisible) {
+          app.chrome.viewportOptionsVisible = false;
           app.invalidateView();
           return;
         }
         final bounds = app.menuTriggerBounds(event);
-        app.viewportOptionsX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));
-        app.viewportOptionsY = Math.max(8.0, Math.min(app.viewportHeight - 245.0, bounds.y + bounds.height));
-        app.viewportOptionsVisible = true;
+        app.chrome.viewportOptionsX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));
+        app.chrome.viewportOptionsY = Math.max(8.0, Math.min(app.viewportHeight - 245.0, bounds.y + bounds.height));
+        app.chrome.viewportOptionsVisible = true;
         app.invalidateView();
       });
     final controls:Array<Keyed> = [];
@@ -175,14 +175,14 @@ class EditorToolbar {
     final visibilityStyle = toolStyle;
     visibilityStyle.width = LayoutAxis.fixed(triggerWidth);
     final visibility = Button(visibilityLabel, visibilityStyle, null, null, ButtonVariant.Navigation,
-      app.visibilityPopupVisible, [EditorStyles.ToolbarButton], IconName.Hierarchy,
+      app.chrome.visibilityPopupVisible, [EditorStyles.ToolbarButton], IconName.Hierarchy,
       cramped ? null : IconName.ChevronDown, null, null, null, null, Length.px(12.0), "Component visibility", event -> {
         final bounds = app.menuTriggerBounds(event);
-        app.visibilityPopupX = bounds.x;
-        app.visibilityPopupY = bounds.y + bounds.height;
-        app.viewportOptionsVisible = false;
-        app.viewAngleMenuVisible = false;
-        app.visibilityPopupVisible = !app.visibilityPopupVisible;
+        app.chrome.visibilityPopupX = bounds.x;
+        app.chrome.visibilityPopupY = bounds.y + bounds.height;
+        app.chrome.viewportOptionsVisible = false;
+        app.chrome.viewAngleMenuVisible = false;
+        app.chrome.visibilityPopupVisible = !app.chrome.visibilityPopupVisible;
         app.invalidateView();
       });
     final visibilityTip:View = compact
@@ -226,16 +226,17 @@ class EditorToolbar {
 
   static function viewAngleButton(app:ReferenceEditorApp):View {
     return Button(app.perspectiveViewport == null ? "Perspective" : app.perspectiveViewport.viewAngleLabel(), null,
-      null, null, ButtonVariant.Navigation, app.viewAngleMenuVisible, null, null, IconName.ChevronDown, null, null,
+      null, null, ButtonVariant.Navigation, app.chrome.viewAngleMenuVisible, null, null, IconName.ChevronDown, null,
+      null,
       null,
       null, null, "Choose perspective view angle", event -> {
-        if (app.viewAngleMenuVisible) {
-          app.viewAngleMenuVisible = false;
+        if (app.chrome.viewAngleMenuVisible) {
+          app.chrome.viewAngleMenuVisible = false;
         } else {
           final bounds = app.menuTriggerBounds(event);
-          app.viewAngleMenuX = Math.max(8.0, Math.min(app.viewportWidth - 190.0, bounds.x));
-          app.viewAngleMenuY = Math.max(8.0, Math.min(app.viewportHeight - 155.0, bounds.y + bounds.height));
-          app.viewAngleMenuVisible = true;
+          app.chrome.viewAngleMenuX = Math.max(8.0, Math.min(app.viewportWidth - 190.0, bounds.x));
+          app.chrome.viewAngleMenuY = Math.max(8.0, Math.min(app.viewportHeight - 155.0, bounds.y + bounds.height));
+          app.chrome.viewAngleMenuVisible = true;
         }
         app.invalidateView();
       });

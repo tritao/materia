@@ -5,6 +5,7 @@ import app.core.workbench.WorkbenchDescriptor;
 
 import app.Main.ReferenceEditorApp;
 import app.core.ui.EditorMode;
+import app.core.ui.EditorStyles;
 import app.editor.HierarchyPanel;
 import app.editor.commands.SimulationCommands;
 import haxeon.ui.Insets;
@@ -103,7 +104,7 @@ class SimulationWorkbench {
         viewportHudLayers: (host, availableWidth) -> {
       if (host is ReferenceEditorApp && host.mode == EditorMode.Simulate && host.inspectionCamera.overlay) {
         final cameraWidth = Math.min(480.0, Math.max(260.0, availableWidth > 0 ? availableWidth * 0.4 : 360));
-        final cameraLayer = ReferenceEditorApp.fillStyle();
+        final cameraLayer = EditorStyles.fillStyle();
         cameraLayer.padding = Insets(0, 54, 0, 10);
         final passThrough = RootModifier();
         passThrough.hitTestSelf = false;
@@ -154,7 +155,7 @@ class SimulationWorkbench {
       padding = Insets(12.0, 12.0, 12.0, 12.0)
     };
     return Column([
-      Keyed("heading", app.sectionHeading("MACHINE CONTROL")),
+      Keyed("heading", EditorStyles.sectionHeading("MACHINE CONTROL", app.appearance.theme.tokens)),
       Keyed("reason", Text("Axis controls are locked during a geometry preview.")),
       Keyed("lock", HierarchyPanel.simulationLockHint(app, context))
     ], style);

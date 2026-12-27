@@ -250,7 +250,7 @@ class SubassemblyEditorTests {
 
     // Retarget just the top constraint, retaining the ID, gap and all unrelated source.
     final viewport = app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
-    editor.perspectiveViewport = viewport;
+    editor.setPerspectiveViewport(viewport);
     editor.workspace.activate("perspective");
     editor.invalidateView();
     function pickPlane(id:String, sign:Int):Void {
@@ -399,7 +399,7 @@ class SubassemblyEditorTests {
     final viewport = app.ui.EditorPerspectiveViewport("scene-perspective", session.scene, host);
     app.workbench.DocumentDomain.WorkbenchDomains.active(session.workbenches(), session)
       ?.attachViewportHandles(session, viewport, session.scene);
-    editor.perspectiveViewport = viewport;
+    editor.setPerspectiveViewport(viewport);
     editor.workspace.activate("perspective");
     editor.invalidateView();
     final project = session.mechanical ?? throw Exception("Kit did not open: " + editor.documents.error);

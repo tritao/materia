@@ -132,7 +132,7 @@ import std.time.Clock;
     // The editor waits for its stop when it is disposed, also after a failed check.
     defer simulation.open();
     final job = SimulationStopJob(simulation);
-    editor.simulationStop = job;
+    editor.setSimulationStop(job);
     check(shows(editor, frame, "Stopping simulation…") && !shows(editor, frame, "Play"),
       "the transport waits while the simulation is in the scene");
     simulation.quiesceGate.release();

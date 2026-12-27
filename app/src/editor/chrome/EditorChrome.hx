@@ -67,7 +67,7 @@ class EditorChrome {
   }
 
   static function toolbarRowStyle(height:Float, background:Color):LayoutStyle {
-    final style = ReferenceEditorApp.fillStyle();
+    final style = EditorStyles.fillStyle();
     style.height = LayoutAxis.fixed(height);
     style.direction = LayoutDirection.LeftToRight;
     style.childAlignY = LayoutAlignmentY.Center;
@@ -103,9 +103,10 @@ class EditorChrome {
         iconOf: session -> WorkbenchDomains.tabIcon(session) ?? IconName.Cube
       })));
     final more = Button(compact ? "" : "More", null, () -> {
-      app.toolbarMenuVisible = !app.toolbarMenuVisible;
+      app.chrome.toolbarMenuVisible = !app.chrome.toolbarMenuVisible;
       app.invalidateView();
-    }, null, ButtonVariant.Secondary, app.toolbarMenuVisible, [EditorStyles.ToolbarButton], IconName.ChevronDown, null,
+    }, null, ButtonVariant.Secondary, app.chrome.toolbarMenuVisible, [EditorStyles.ToolbarButton], IconName.ChevronDown,
+      null,
       null, null, null, null, null, "More editor actions");
     items.push(Keyed("more", compact
       ? Tooltip(more, Text("More editor actions"), 0.0, 36.0) : more));

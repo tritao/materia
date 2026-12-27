@@ -1,6 +1,7 @@
 package app.editor;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.EditorStyles;
 import cadkit.ui.PartSolidDraft;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -33,7 +34,7 @@ import haxeon.ui.widgets.text.TextField;
 
 /** Hierarchy dock panel. */
 class HierarchyPanel {
-  public static inline final SIMULATION_LOCK_HINT:String = app.core.ui.EditorStyles.SIMULATION_LOCK_HINT;
+  public static inline final SIMULATION_LOCK_HINT:String = EditorStyles.SIMULATION_LOCK_HINT;
 
   /** The least height the tree keeps above a part's tools: three rows. */
   static inline final PART_TREE_MIN_HEIGHT:Float = 84.0;
@@ -53,11 +54,11 @@ class HierarchyPanel {
 
   /** The lock hint with the Stop it names beside it, for every panel a simulation locks. */
   public static function simulationLockHint(app:ReferenceEditorApp, context:BuildContext):View
-    return app.core.ui.EditorStyles.simulationLockHint(app.commands, app.appearance.theme.tokens, context);
+    return EditorStyles.simulationLockHint(app.commands, app.appearance.theme.tokens, context);
 
   /** An icon-only scene action, explained on hover and keyboard focus with the key that runs it now. */
   static function iconAction(app:ReferenceEditorApp, commandId:String, icon:IconName, explanation:String):View {
-    return Tooltip(app.sceneAction(commandId, "", icon, [app.core.ui.EditorStyles.ToolbarButton]),
+    return Tooltip(app.sceneAction(commandId, "", icon, [EditorStyles.ToolbarButton]),
       Text(explanation + app.shortcutHint(commandId)), placement: TooltipPlacement.Below);
   }
 
@@ -106,7 +107,7 @@ class HierarchyPanel {
   }
 
   static function buildTreeView(app:ReferenceEditorApp, search:String):TreeView {
-    final treeViewport = ReferenceEditorApp.fillStyle();
+    final treeViewport = EditorStyles.fillStyle();
     if (app.scene.part != null) treeViewport.height = LayoutAxis.grow(PART_TREE_MIN_HEIGHT);
     // A search shows its own selection and expansion, as a tree of its own.
     final treeController = search != "" ? app.treeModel.filteredTreeController : app.treeModel.treeController;
@@ -120,9 +121,9 @@ class HierarchyPanel {
       app.log("Framed " + id);
     }, null, null, onItemContextMenu: (id, event) -> {
       app.treeModel.selectKey(id);
-      app.hierarchyMenuX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, event.x));
-      app.hierarchyMenuY = Math.max(8.0, Math.min(app.viewportHeight - 280.0, event.y));
-      app.hierarchyMenuVisible = true;
+      app.chrome.hierarchyMenuX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, event.x));
+      app.chrome.hierarchyMenuY = Math.max(8.0, Math.min(app.viewportHeight - 280.0, event.y));
+      app.chrome.hierarchyMenuVisible = true;
       app.invalidateView();
     }, onItemRename: app.startRename, treeController:,
       // The tree follows the scene's selection: it opens the path to it and scrolls it into view when it moves.
@@ -151,7 +152,10 @@ class HierarchyPanel {
 
   static function appendReferenceRepairs(app:ReferenceEditorApp, part:cadkit.ui.HxonPartProject, enabled:Bool,
       rows:Array<Keyed>):Void {
-    if (part.recovering) rows.push(Keyed("recovery", app.sectionHeading("RECOVERY • ORIGINAL PRESERVED")));
+    if (part.recovering) {
+      rows.push(Keyed("recovery",
+        EditorStyles.sectionHeading("RECOVERY • ORIGINAL PRESERVED", app.appearance.theme.tokens)));
+    }
     if (part.brokenPicks.length > 0)
       rows.push(keyedText("broken", "Unresolved picks • " + part.brokenPicks.length));
     for (target in part.referenceTargets()) {
@@ -265,8 +269,9 @@ class HierarchyPanel {
       focus:Null<cadkit.parametric.DocumentHxon.HxonTimelineStep>, enabled:Bool, rows:Array<Keyed>):Void {
     final trialDoc = part.current.partDocument;
     final unit = trialDoc == null ? "mm" : trialDoc.part.length_unit;
-    rows.push(Keyed("edit-label", app.sectionHeading(if (focus == null) "ADD • " + (if (state.solid == null)
-      state.input.kind else PartSolidDraft.title(state.input.kind)) else "EDIT • " + focus.label)));
+    rows.push(Keyed("edit-label", EditorStyles.sectionHeading(if (focus == null) "ADD • " + (if (state.solid == null)
+      state.input.kind else PartSolidDraft.title(state.input.kind)) else "EDIT • " + focus.label,
+      app.appearance.theme.tokens)));
     function queue():Void {
       state.queue(haxeon.platform.app.PlatformClock.now());
       app.invalidateView();
@@ -341,7 +346,7 @@ class HierarchyPanel {
       keyedButton("apply", "Apply", apply, enabled && (state.pending || state.validSource != null),
         ButtonVariant.Primary),
       keyedButton("cancel", "Cancel", cancel)
-    ], ReferenceEditorApp.actionRowStyle())));
+    ], EditorStyles.actionRowStyle())));
   }
 
   static function appendFocusStep(app:ReferenceEditorApp, part:cadkit.ui.HxonPartProject,
@@ -356,7 +361,7 @@ class HierarchyPanel {
           app.invalidateView();
       }
     }
-    rows.push(Keyed("feature", app.sectionHeading(step.label)));
+    rows.push(Keyed("feature", EditorStyles.sectionHeading(step.label, app.appearance.theme.tokens)));
     // A sketch is edited by the one button under ACTIVE SKETCH.
     if (step.kind != "constrained" && part.canEditFeature(step)) {
       rows.push(keyedButton("edit-feature", "Edit feature", () -> {
@@ -378,7 +383,7 @@ class HierarchyPanel {
       rows.push(Keyed("rename-actions", Row([
         keyedButton("apply", "Rename", finish, enabled, ButtonVariant.Primary),
         keyedButton("cancel", "Cancel", cancel, accessibilityLabel: "Cancel rename")
-      ], ReferenceEditorApp.actionRowStyle())));
+      ], EditorStyles.actionRowStyle())));
     } else {
       rows.push(Keyed("feature-actions",
         Row([keyedButton("activation", step.active ? "Suppress" : "Restore",
@@ -388,7 +393,7 @@ class HierarchyPanel {
           app.invalidateView();
         }, enabled, accessibilityLabel: "Rename feature"),
           keyedButton("delete-feature", "Delete", () -> perform(part.deleteStep(step.id, revision)), enabled,
-          leadingIcon: IconName.Trash, accessibilityLabel: "Delete feature")], ReferenceEditorApp.actionRowStyle())));
+          leadingIcon: IconName.Trash, accessibilityLabel: "Delete feature")], EditorStyles.actionRowStyle())));
     }
     final earlier = part.moveBlock(step.id, -1);
     final later = part.moveBlock(step.id, 1);
@@ -397,7 +402,7 @@ class HierarchyPanel {
         () -> perform(part.moveStep(step.id, -1, revision)), enabled && earlier == null), earlier)),
       Keyed("later", explained(Button("Later", null,
         () -> perform(part.moveStep(step.id, 1, revision)), enabled && later == null), later))
-    ], ReferenceEditorApp.actionRowStyle())));
+    ], EditorStyles.actionRowStyle())));
   }
 
   static function appendSketchSection(app:ReferenceEditorApp, part:cadkit.ui.HxonPartProject, enabled:Bool,
@@ -415,7 +420,7 @@ class HierarchyPanel {
         == true) "Draw a closed profile on the face" else "Draw a closed profile, then Apply and Pad"));
     } else if (selectedSketch != null) {
       final options = [for (node in part.sketches()) SelectOption<String>(node.id, node.label, node.id)];
-      rows.push(Keyed("sketch-heading", app.sectionHeading("ACTIVE SKETCH")));
+      rows.push(Keyed("sketch-heading", EditorStyles.sectionHeading("ACTIVE SKETCH", app.appearance.theme.tokens)));
       rows.push(Keyed("sketch", Select<String>(options, selectedSketch.id, value -> {
         part.selectSketch(value);
         app.invalidateView();
@@ -446,7 +451,7 @@ class HierarchyPanel {
       keyedButton("open-2d-drawing", "2D Drawing", () -> {
         app.commands.execute("workspace.show.drawing");
         app.invalidateView();
-      }, enabled && part.hasSolid)], ReferenceEditorApp.actionRowStyle())));
+      }, enabled && part.hasSolid)], EditorStyles.actionRowStyle())));
     if (part.canAddSheetBase()) {
       rows.push(keyedButton("sheet-base", "Sheet base (2 mm)", () -> {
         switch part.addSheetBase() {
@@ -457,7 +462,7 @@ class HierarchyPanel {
       }, enabled));
     }
     if (part.isSheetPart) {
-      rows.push(Keyed("sheet-heading", app.sectionHeading("SHEET METAL")));
+      rows.push(Keyed("sheet-heading", EditorStyles.sectionHeading("SHEET METAL", app.appearance.theme.tokens)));
       rows.push(Keyed("sheet-view-actions",
         Row([keyedButton("sheet-flat-toggle", part.sheetFlatView ? "Folded view" : "Flat pattern", () -> {
           part.setSheetFlatView(!part.sheetFlatView);
@@ -476,11 +481,11 @@ class HierarchyPanel {
           case Err(reason): part.report(reason);
         }
         app.invalidateView();
-      }, enabled && part.canAddSheetFlange())], ReferenceEditorApp.actionRowStyle())));
+      }, enabled && part.canAddSheetFlange())], EditorStyles.actionRowStyle())));
       rows.push(Keyed("sheet-export-actions", Row([
         Keyed("sheet-export-dxf", app.sceneAction("scene.export-sheet-dxf", "Export DXF", null)),
         Keyed("sheet-export-svg", app.sceneAction("scene.export-sheet-svg", "Export SVG", null))
-      ], ReferenceEditorApp.actionRowStyle())));
+      ], EditorStyles.actionRowStyle())));
     }
     final ready = app.scene.canCreateFaceSketch();
     function faceTools():Void {
@@ -499,7 +504,7 @@ class HierarchyPanel {
           case Err(reason): part.report(reason);
         }
         app.invalidateView();
-      }, enabled && ready)], ReferenceEditorApp.actionRowStyle())));
+      }, enabled && ready)], EditorStyles.actionRowStyle())));
     }
     // What a picked flat face is for comes before the tools that do not need one.
     if (ready) faceTools();
@@ -514,7 +519,7 @@ class HierarchyPanel {
             }, enabled));
         }
       }
-      if (operations.length > 0) rows.push(Keyed(key, Row(operations, ReferenceEditorApp.actionRowStyle())));
+      if (operations.length > 0) rows.push(Keyed(key, Row(operations, EditorStyles.actionRowStyle())));
     }
     actions("solid-actions", ["revolve", "boolean", "mirror"]);
     actions("profile-actions", ["sweep", "loft"]);
@@ -524,7 +529,7 @@ class HierarchyPanel {
       Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton(plane, "Sketch " + plane, () -> {
         part.beginProfile(plane);
         app.invalidateView();
-      }, enabled)], ReferenceEditorApp.actionRowStyle())));
+      }, enabled)], EditorStyles.actionRowStyle())));
     rows.push(Keyed("datum-planes",
       Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton("datum-" + plane, "+ Plane " + plane, () -> {
         switch part.addDatumPlane(plane, 10.0) {
@@ -532,20 +537,20 @@ class HierarchyPanel {
           case Err(reason): part.report(reason);
         }
         app.invalidateView();
-      }, enabled)], ReferenceEditorApp.actionRowStyle())));
+      }, enabled)], EditorStyles.actionRowStyle())));
     final datums = part.datumPlanes();
     if (datums.length > 0) {
       rows.push(Keyed("sketch-datum-planes",
         Row([for (datum in datums) keyedButton("sketch-datum-" + datum.id, "Sketch " + datum.label, () -> {
           part.beginDatumPlaneSketch(datum.id);
           app.invalidateView();
-        }, enabled)], ReferenceEditorApp.actionRowStyle())));
+        }, enabled)], EditorStyles.actionRowStyle())));
     }
     rows.push(Keyed("path-planes",
       Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton(plane, "Path " + plane, () -> {
         part.beginPath(plane);
         app.invalidateView();
-      }, enabled)], ReferenceEditorApp.actionRowStyle())));
+      }, enabled)], EditorStyles.actionRowStyle())));
     if (!ready) {
       faceTools();
       rows.push(keyedText("pick-face", app.scene.pickedFace == null
@@ -555,7 +560,7 @@ class HierarchyPanel {
 
   static function buildPartPanel(app:ReferenceEditorApp, context:BuildContext, part:cadkit.ui.HxonPartProject,
       tree:TreeView, treeStyle:LayoutStyle):View {
-    final rows = [Keyed("tools-heading", app.sectionHeading("PART TOOLS"))];
+    final rows = [Keyed("tools-heading", EditorStyles.sectionHeading("PART TOOLS", app.appearance.theme.tokens))];
     final enabled = !app.documents.blocked() && !app.simulation.isActive();
     final focus = part.focusedStep;
     appendEdgeSelection(app, part, enabled, rows);
@@ -566,7 +571,10 @@ class HierarchyPanel {
     appendSketchSection(app, part, enabled, rows);
     if (!part.editingFeature && !part.rolledBack) appendPartActions(app, part, enabled, rows);
 
-    final panel = [Keyed("heading", app.sectionHeading("PART")), Keyed("tree", tree)];
+    final panel = [
+      Keyed("heading", EditorStyles.sectionHeading("PART", app.appearance.theme.tokens)),
+      Keyed("tree", tree)
+    ];
     // Outside the scrolled tools, so that a refused edit is never out of sight.
     if (part.sketchMessage != "") {
       final guidance = (part.recovering && trial == null)
@@ -592,21 +600,21 @@ class HierarchyPanel {
       treeStyle:LayoutStyle):View {
     final addStyle = LayoutStyle {padding = Insets(6.0, 8.0, 6.0, 8.0), childGap = 5.0};
     final addButton = Button("Add", addStyle, () -> {
-      app.hierarchyAddVisible = true;
+      app.chrome.hierarchyAddVisible = true;
       app.invalidateView();
-    }, null, ButtonVariant.Secondary, null, [app.core.ui.EditorStyles.ToolbarButton], IconName.Plus,
+    }, null, ButtonVariant.Secondary, null, [EditorStyles.ToolbarButton], IconName.Plus,
       IconName.ChevronDown,
       null, null, null, null, null, null, event -> {
       final bounds = app.menuTriggerBounds(event);
-      app.hierarchyAddX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));
-      app.hierarchyAddY = bounds.y + bounds.height + 4.0;
-      app.hierarchyAddVisible = true;
+      app.chrome.hierarchyAddX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));
+      app.chrome.hierarchyAddY = bounds.y + bounds.height + 4.0;
+      app.chrome.hierarchyAddVisible = true;
       app.invalidateView();
     });
-    final rows:Array<Keyed> = [Keyed("heading", app.sectionHeading("SCENE"))];
+    final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("SCENE", app.appearance.theme.tokens))];
     if (app.simulation.isActive()) rows.push(Keyed("simulation-hint", simulationLockHint(app, context)));
     function setSearch(value:String):Void {
-      app.hierarchySearch = value;
+      app.chrome.hierarchySearch = value;
       app.treeModel.setFilter(value);
       app.invalidateView();
     }
@@ -614,7 +622,7 @@ class HierarchyPanel {
       Keyed("add", addButton),
       Keyed("duplicate", iconAction(app, "scene.duplicate", IconName.Copy, "Duplicate the selected object")),
       Keyed("delete", iconAction(app, "scene.delete", IconName.Trash, "Delete the selected object"))
-    ], ReferenceEditorApp.actionRowStyle())));
+    ], EditorStyles.actionRowStyle())));
     rows.push(Keyed("search", SearchField(search, setSearch, null, "Search objects...")));
     final searchText = search.trim().toLowerCase();
     if (searchText != "") {
@@ -651,8 +659,8 @@ class HierarchyPanel {
 
   /** Retained by the observable scene and search fields; the tree tracks model fields for its own rows. */
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
-    final search = app.hierarchySearch;
-    final treeStyle = ReferenceEditorApp.fillStyle();
+    final search = app.chrome.hierarchySearch;
+    final treeStyle = EditorStyles.fillStyle();
     treeStyle.padding = Insets(10.0, 10.0, 10.0, 10.0);
     treeStyle.background = app.appearance.theme.tokens.surface;
     treeStyle.childGap = 6.0;

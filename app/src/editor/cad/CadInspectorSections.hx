@@ -1,6 +1,7 @@
 package app.editor.cad;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.EditorStyles;
 import app.model.SceneCadFeatures;
 import app.model.SceneReferenceRepair;
 import app.ui.EditorScene.EditorSceneObject;
@@ -104,7 +105,7 @@ class CadInspectorSections {
     final scene = app.scene;
     if (SceneCadFeatures.selectedSheetFeature(scene) != null) {
       rows.push(Keyed("sheet-bend-table",
-        ReferenceEditorApp.textLines(SceneCadFeatures.formatBendTable(SceneCadFeatures.selectedSheetBends(scene)))));
+        EditorStyles.textLines(SceneCadFeatures.formatBendTable(SceneCadFeatures.selectedSheetBends(scene)))));
     }
     if (scene.hasActiveSketchEdit()) {
       final summary = scene.sketchEditSummary();
@@ -120,12 +121,12 @@ class CadInspectorSections {
       }
       if (sketchTools.length > 0) {
         rows.push(Keyed("sketch-draft-tools",
-          Row(sketchTools, ReferenceEditorApp.actionRowStyle())));
+          Row(sketchTools, EditorStyles.actionRowStyle())));
       }
       rows.push(Keyed("sketch-draft-actions", Row([
         Keyed("apply", app.sceneAction("scene.apply-sketch", "Apply sketch", IconName.Save)),
         Keyed("cancel", app.sceneAction("scene.cancel-sketch", "Cancel", IconName.Close))
-      ], ReferenceEditorApp.actionRowStyle())));
+      ], EditorStyles.actionRowStyle())));
     } else if (scene.canBeginSelectedSketchEdit()) {
       rows.push(Keyed("sketch-edit-action",
         app.sceneAction("scene.edit-sketch", "Edit sketch", IconName.Inspect)));

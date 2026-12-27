@@ -607,7 +607,7 @@ import projectkit.scene.SceneObjectData;
       editor.documentChanged();
       final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
       final viewport = app.ui.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);
-      editor.perspectiveViewport = viewport;
+      editor.setPerspectiveViewport(viewport);
       final housing = nativePose(session.scene, "spindle/spindle");
       for (test in [
         {

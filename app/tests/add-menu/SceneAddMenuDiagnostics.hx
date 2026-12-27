@@ -63,7 +63,7 @@ class SceneAddMenuDiagnostics {
       if (editor == null) return;
       final root = editor.ui.root;
       if (root == null) return;
-      if (editor.hierarchyAddVisible && menuCount(root) == 1) {
+      if (editor.chrome.hierarchyAddVisible && menuCount(root) == 1) {
         // The host callback precedes presentation; let the first menu frame
         // reach the window before asking the window system for its pixels.
         menuFrames++;
@@ -84,9 +84,9 @@ class SceneAddMenuDiagnostics {
       final trigger = findAdd(root);
       if (trigger == null || trigger.resolved == null) return;
       final bounds = trigger.globalBounds();
-      editor.hierarchyAddX = bounds.x;
-      editor.hierarchyAddY = bounds.y + bounds.height + 4;
-      editor.hierarchyAddVisible = true;
+      editor.chrome.hierarchyAddX = bounds.x;
+      editor.chrome.hierarchyAddY = bounds.y + bounds.height + 4;
+      editor.chrome.hierarchyAddVisible = true;
       editor.invalidateView();
     };
     haxeon.ui.host.UiHost.run(context -> {
@@ -128,14 +128,14 @@ class SceneAddMenuDiagnostics {
       final y = bounds.y + bounds.height / 2;
       // Repeated clicks on the same Add button with and without a frame between press/release.
       for (mode in ["repeat", "split-press", "escape-reopen", "burst"]) {
-        editor.hierarchyAddVisible = false;
+        editor.chrome.hierarchyAddVisible = false;
         editor.submit(frame);
         for (index in 0...8) {
           if (mode == "escape-reopen") {
             editor.ui.key(UiEventKind.KeyDown, UiKey.Escape);
             editor.submit(frame);
           }
-          final before = editor.hierarchyAddVisible;
+          final before = editor.chrome.hierarchyAddVisible;
           final path = editor.ui.events.hitTestPath(x, y);
           final hits = [for (node in path) node.semantics?.label ?? node.styleType];
           final t0 = std.time.Clock.unixTime();
@@ -157,7 +157,7 @@ class SceneAddMenuDiagnostics {
             y: y,
             hit: hits,
             before: before,
-            after: editor.hierarchyAddVisible,
+            after: editor.chrome.hierarchyAddVisible,
             menuCount: menuCount(root),
             reused: metrics?.reusedSubmission ?? false,
             downMs: (t1 - t0) * 1000,
@@ -167,9 +167,9 @@ class SceneAddMenuDiagnostics {
             inputAndFrameMs: (t4 - t0) * 1000
           };
           if (submitted) {
-            final expectedMenus = editor.hierarchyAddVisible ? 1 : 0;
+            final expectedMenus = editor.chrome.hierarchyAddVisible ? 1 : 0;
             if (row.menuCount != expectedMenus) throw 'Popup/state mismatch at ${size[0]} / $mode / $index';
-            if (editor.hierarchyAddVisible) {
+            if (editor.chrome.hierarchyAddVisible) {
               final labels:Array<String> = [];
               root.walk(node -> {
                 if (node.semantics != null
@@ -201,7 +201,7 @@ class SceneAddMenuDiagnostics {
               });
               if (dividers != 2) throw "Expected two menu dividers";
             }
-            if (!editor.hierarchyAddVisible) {
+            if (!editor.chrome.hierarchyAddVisible) {
               final closedHit = editor.ui.events.hitTestPath(x, y);
               var reachesAdd = false;
               for (node in closedHit) {

@@ -1422,7 +1422,7 @@ import tests.UiQuery.PaintMark;
     var requests = 0;
     final host = UiHostContext.detached(fonts, events, () -> requests++);
     final viewport = EditorPerspectiveViewport("scene-perspective", app.scene, host);
-    app.perspectiveViewport = viewport;
+    app.setPerspectiveViewport(viewport);
     app.workspace.activate("perspective");
     final frame = LayoutFrame(1400, 900);
     defer {

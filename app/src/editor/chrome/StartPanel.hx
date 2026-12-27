@@ -5,6 +5,7 @@ import haxeon.ui.Length;
 import haxeon.ui.widgets.controls.SearchField;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.EditorStyles;
 import app.editor.chrome.ExampleCatalog.ExampleEntry;
 import app.project.ExampleLoadController;
 import app.project.TabSessionController;
@@ -63,7 +64,7 @@ class StartPanel {
     final actionColumns = if (actionCardsFit(4, contentWidth)) 4 else if (actionCardsFit(2, contentWidth)) 2 else 1;
     var actionWidth = Math.min(ACTION_CARD_WIDTH,
       Math.floor((contentWidth - CARD_GAP * (actionColumns - 1)) / actionColumns));
-    rows.push(Keyed("new-heading", app.sectionHeading("NEW FILE")));
+    rows.push(Keyed("new-heading", EditorStyles.sectionHeading("NEW FILE", tokens)));
     final shortcuts = [
       commandCard("empty", "editor.new", "Empty scene", IconName.NewFile, ["Start with a blank scene"], app,
         actionWidth),
@@ -90,7 +91,7 @@ class StartPanel {
 
     #if !wasm
     final canCreate = interactive && app.files != null && !app.simulation.isActive();
-    rows.push(Keyed("templates-heading", app.sectionHeading("NEW PROJECT FROM TEMPLATE")));
+    rows.push(Keyed("templates-heading", EditorStyles.sectionHeading("NEW PROJECT FROM TEMPLATE", tokens)));
     rows.push(Keyed("templates", cardRow([
       Keyed("building", card(app, {
         title: "Building",
@@ -119,7 +120,7 @@ class StartPanel {
     ])));
     #end
 
-    rows.push(Keyed("recent-heading", app.sectionHeading("RECENT FILES")));
+    rows.push(Keyed("recent-heading", EditorStyles.sectionHeading("RECENT FILES", tokens)));
     final recentCards:Array<Keyed> = [];
     final recent = recentFiles(app);
     for (path in recent) {
@@ -137,7 +138,7 @@ class StartPanel {
     var count = 0;
     for (family in families) count += family.examples.length;
     rows.push(Keyed("examples-heading", inlineRow([
-      Keyed("heading", app.sectionHeading("EXAMPLES")),
+      Keyed("heading", EditorStyles.sectionHeading("EXAMPLES", tokens)),
       Keyed("count", Text(count + (count == 1 ? " example" : " examples"), null, tokens.textSecondary,
         TextStyleOverride.text(Length.px(12.0))))
     ])));
@@ -216,7 +217,7 @@ class StartPanel {
     })));
 
     final content = Column(rows, contentStyle(app));
-    final scrollStyle = ReferenceEditorApp.fillStyle();
+    final scrollStyle = EditorStyles.fillStyle();
     scrollStyle.background = tokens.surface;
     return ScrollView(content, scrollStyle);
   }
@@ -227,7 +228,7 @@ class StartPanel {
 
   /** Untitled buildings, on one line where it fits to keep the first examples in view. Saving one asks where to put it. */
   static function buildingRow(app:ReferenceEditorApp, enabled:Bool):View {
-    final items = [Keyed("heading", app.sectionHeading("NEW BUILDING"))];
+    final items = [Keyed("heading", EditorStyles.sectionHeading("NEW BUILDING", app.appearance.theme.tokens))];
     for (name in ["Empty", "House", "Apartment"]) {
       final template = name;
       items.push(Keyed(template, Button(template, null, () -> TabSessionController.requestRunInTab(app, () -> {

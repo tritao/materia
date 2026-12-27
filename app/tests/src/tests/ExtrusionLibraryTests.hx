@@ -934,7 +934,7 @@ class ExtrusionLibraryTests {
     TestEventRuntime.withEvents(events -> {
       final host = UiHostContext.detached(fonts, events, () -> {});
       final viewport = app.ui.EditorPerspectiveViewport("scene-perspective", editor.scene, host);
-      editor.perspectiveViewport = viewport;
+      editor.setPerspectiveViewport(viewport);
       editor.workspace.activate("perspective");
       editor.invalidateView();
       editor.submit(frame);
@@ -962,7 +962,7 @@ class ExtrusionLibraryTests {
       editor.commands.execute("scene.cancel-drag");
       check(!editor.extrusionBrowser.picking, "Cancelling the picker resets browser state");
       viewport.dispose();
-      editor.perspectiveViewport = null;
+      editor.setPerspectiveViewport(null);
       return null;
     });
     editor.extrusionBrowser.mountDistance = "0";

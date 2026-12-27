@@ -3,6 +3,7 @@ package app.editor;
 import app.Main.ReferenceEditorApp;
 import app.core.editor.ObjectKindRegistry;
 import app.core.editor.chrome.StyledBox;
+import app.core.ui.EditorStyles;
 import app.ui.EditorScene.EditorSceneObject;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -47,7 +48,7 @@ class InspectorPanel {
 
   /** Base padded surface layout shared by domain and workbench inspector views. */
   internal static function contentStyle(app:ReferenceEditorApp):LayoutStyle {
-    final style = ReferenceEditorApp.fillStyle();
+    final style = EditorStyles.fillStyle();
     style.padding = Insets(10.0, 10.0, 10.0, 10.0);
     style.background = app.appearance.theme.tokens.surface;
     return style;
@@ -65,7 +66,7 @@ class InspectorPanel {
       if (!app.documents.blocked()) app.treeModel.isolateSelected();
     }, editable);
     final rows:Array<Keyed> = [
-      Keyed("heading", app.sectionHeading(group.label)),
+      Keyed("heading", EditorStyles.sectionHeading(group.label, app.appearance.theme.tokens)),
       Keyed("assembly-summary",
         Text(group.kind + " · " + group.count + " part occurrences · " + group.shown + " shown")),
       Keyed("assembly-path", Text(group.path == "" ? "Root assembly" : group.path)),
@@ -99,7 +100,7 @@ class InspectorPanel {
     for (group in groupOrder) {
       final bucket = grouped.get(group);
       if (bucket == null || bucket.length == 0) continue;
-      final rowStyle = ReferenceEditorApp.actionRowStyle();
+      final rowStyle = EditorStyles.actionRowStyle();
       rowStyle.childGap = 6.0;
       rowStyle.rowGap = 6.0;
       rows.push(Keyed(group, Row(bucket, rowStyle)));
@@ -151,7 +152,7 @@ class InspectorPanel {
             + " · " + joint.type + " · " + joint.parentConnector + " → " + joint.childConnector);
         }
       }
-      if (jointLines.length > 0) rows.push(Keyed("assembly-joints", ReferenceEditorApp.textLines(jointLines)));
+      if (jointLines.length > 0) rows.push(Keyed("assembly-joints", EditorStyles.textLines(jointLines)));
     }
     if (instanceId != null) {
       // When the part's mates leave it one turn or slide, offer the joint they amount to.
@@ -171,7 +172,7 @@ class InspectorPanel {
     appendKindCommands(app, selected, rows);
     if (ownership != null) {
       rows.push(Keyed("origin",
-        ReferenceEditorApp.textLines(["Script-owned"].concat(ownership.propertyOrigins(selected.id,
+        EditorStyles.textLines(["Script-owned"].concat(ownership.propertyOrigins(selected.id,
         ["position", "dimensions", "mass", "collisionEnabled", "dynamicBody", "visible"])))));
       rows.push(Keyed("revert", Button("Revert object overrides", null, () -> {
         if (ownership.revertTarget(selected.id)) app.refreshScriptMaterialization("Object overrides reverted");
@@ -194,7 +195,8 @@ class InspectorPanel {
     if (group != null) return buildGroupSection(app, groupKey, group, style);
     final selected = app.scene.object(app.scene.selectedId);
     if (selected == null) {
-      final emptyRows:Array<Keyed> = [Keyed("heading", app.sectionHeading("INSPECTOR"))];
+      final emptyRows:Array<Keyed> = [Keyed("heading",
+        EditorStyles.sectionHeading("INSPECTOR", app.appearance.theme.tokens))];
       // The hint is for an Inspector with nothing else to show.
       if (!addProjectSections(app, emptyRows))
         emptyRows.push(Keyed("hint", Text("Select an object to edit its properties.")));
@@ -250,7 +252,7 @@ private struct ObservableInspectorHeading implements View {
   public function build(context:BuildContext):ViewRoot {
     final id = context.id("heading-root");
     return Column([
-      Keyed("text", app.sectionHeading(selected.label))
+      Keyed("text", EditorStyles.sectionHeading(selected.label, app.appearance.theme.tokens))
     ]).buildWithId(context, id);
   }
 }

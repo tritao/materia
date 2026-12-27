@@ -116,7 +116,7 @@ class PresentationViewportController {
   public static function editingCollisions(app:ReferenceEditorApp):Array<SceneCollisionPair> {
     final integrityPairs = app.activeDomain()?.integrityCollisionPairs(app.session) ?? NoCollisionPairs;
     if (!app.collisionsVisible) {
-      app.collisionSummary = null;
+      app.setCollisionSummary(null);
       return integrityPairs;
     }
     var collision = app.sceneCollision;
@@ -133,13 +133,13 @@ class PresentationViewportController {
       SceneCollision.SIMULATION_CONTACT,
       frame.environment,
       frame.revision) catch (error:Exception) {
-        app.collisionSummary = "Collisions unavailable: " + '$error';
+        app.setCollisionSummary("Collisions unavailable: " + '$error');
         return integrityPairs;
       }
-    app.collisionSummary = SceneCollision.summary(pairs, id -> {
+    app.setCollisionSummary(SceneCollision.summary(pairs, id -> {
       final item = app.scene.object(id);
       return item == null ? id : item.label;
-    });
+    }));
     return integrityPairs.length == 0 ? pairs : pairs.concat(integrityPairs);
   }
 
@@ -203,9 +203,9 @@ class PresentationViewportController {
     if (activeViewport.onContextMenu == null) {
       activeViewport.onContextMenu = (x, y) -> {
         if (app.documents.blocked()) return;
-        app.contextMenuX = x;
-        app.contextMenuY = y;
-        app.contextMenuVisible = true;
+        app.chrome.contextMenuX = x;
+        app.chrome.contextMenuY = y;
+        app.chrome.contextMenuVisible = true;
         app.invalidateView();
       };
     }

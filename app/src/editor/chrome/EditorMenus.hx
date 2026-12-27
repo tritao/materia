@@ -1,6 +1,7 @@
 package app.editor.chrome;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.EditorStyles;
 import app.core.ui.EditorWorkspaceLayout;
 import app.editor.viewport.ViewportOrientationCube;
 import haxeon.ui.Insets;
@@ -35,17 +36,17 @@ class EditorMenus {
   /** The open menus, popups and dialogs over the workspace, in stacking order. A document dialog replaces them all. */
   public static function layers(app:ReferenceEditorApp):Array<StackChild> {
     final layers:Array<StackChild> = [];
-    if (app.toolbarMenuVisible) layers.push(moreActionsLayer(app));
-    if (app.contextMenuVisible) layers.push(sceneContextLayer(app));
-    if (app.hierarchyAddVisible) layers.push(addObjectLayer(app));
-    if (app.hierarchyMenuVisible) layers.push(hierarchyObjectLayer(app));
-    if (app.renameId != null) layers.push(renameLayer(app));
-    if (app.visibilityPopupVisible) layers.push(visibilityLayer(app));
-    if (app.viewportOptionsVisible) layers.push(viewOptionsLayer(app));
-    if (app.viewAngleMenuVisible) layers.push(viewAngleLayer(app));
+    if (app.chrome.toolbarMenuVisible) layers.push(moreActionsLayer(app));
+    if (app.chrome.contextMenuVisible) layers.push(sceneContextLayer(app));
+    if (app.chrome.hierarchyAddVisible) layers.push(addObjectLayer(app));
+    if (app.chrome.hierarchyMenuVisible) layers.push(hierarchyObjectLayer(app));
+    if (app.chrome.renameId != null) layers.push(renameLayer(app));
+    if (app.chrome.visibilityPopupVisible) layers.push(visibilityLayer(app));
+    if (app.chrome.viewportOptionsVisible) layers.push(viewOptionsLayer(app));
+    if (app.chrome.viewAngleMenuVisible) layers.push(viewAngleLayer(app));
     final settings = app.settingsPanel;
     if (settings != null) layers.push(settingsLayer(app, settings));
-    if (app.paletteVisible) layers.push(paletteLayer(app));
+    if (app.chrome.paletteVisible) layers.push(paletteLayer(app));
     return layers;
   }
 
@@ -84,7 +85,7 @@ class EditorMenus {
       items.push(commandItem(app, "workspace.show." + entry.name, app.workspace.get(entry.panel)?.title));
     items.push(commandItem(app, "workspace.reset", null, true));
     final toolbarMenu = Menu(items, Math.max(8.0, app.viewportWidth - 228.0), EditorChrome.FILE_BAR_HEIGHT, () -> {
-      app.toolbarMenuVisible = false;
+      app.chrome.toolbarMenuVisible = false;
       app.invalidateView();
     });
     return StackChild("editor-more-menu", toolbarMenu, 0.0, 0.0, 25);
@@ -110,8 +111,8 @@ class EditorMenus {
       commandItem(app, "assembly.mate-perpendicular"),
       commandItem(app, "assembly.convert-to-joint")
     ];
-    final menu = Menu(items, app.contextMenuX, app.contextMenuY, () -> {
-      app.contextMenuVisible = false;
+    final menu = Menu(items, app.chrome.contextMenuX, app.chrome.contextMenuY, () -> {
+      app.chrome.contextMenuVisible = false;
       app.invalidateView();
     });
     return StackChild("scene-context-menu", menu, 0.0, 0.0, 25);
@@ -120,8 +121,8 @@ class EditorMenus {
   /** The Add object menu of the hierarchy. */
   static function addObjectLayer(app:ReferenceEditorApp):StackChild {
     final items = SceneAddMenu.items(app.commands, app.ui.commandContext, app.invalidateView);
-    final addMenu = Menu(items, app.hierarchyAddX, app.hierarchyAddY, () -> {
-      app.hierarchyAddVisible = false;
+    final addMenu = Menu(items, app.chrome.hierarchyAddX, app.chrome.hierarchyAddY, () -> {
+      app.chrome.hierarchyAddVisible = false;
       app.invalidateView();
     });
     return StackChild("hierarchy-add-menu", addMenu, 0.0, 0.0, 25);
@@ -134,7 +135,7 @@ class EditorMenus {
       app.session.projectReference ?? app.session.path, app.session.projectVariant);
     final objectItems = SceneTreeReference.copyItems(copiedItem, text -> {
       app.ui.clipboard.writeText(text);
-      app.hierarchyMenuVisible = false;
+      app.chrome.hierarchyMenuVisible = false;
       app.invalidateView();
     }).concat([MenuItem("visibility",
       "Show / hide (Space)",
@@ -151,7 +152,7 @@ class EditorMenus {
       app.canEditObjects() && app.scene.object(app.treeModel.selectionKey()) != null),
       MenuItem("reset-name", "Reset name", () -> {
         app.session.resetName(app.treeModel.selectionKey());
-        app.hierarchyMenuVisible = false;
+        app.chrome.hierarchyMenuVisible = false;
         app.invalidateView();
       }, app.canEditObjects() && app.scene.object(app.treeModel.selectionKey()) != null
         && app.session.generatedName(app.treeModel.selectionKey()) != null), MenuItem("duplicate",
@@ -171,12 +172,12 @@ class EditorMenus {
     if (sceneLink != null) {
       objectItems.unshift(MenuItem("open-linked-scene", sceneLink.label, () -> {
         app.projectVariants.navigate(sceneLink);
-        app.hierarchyMenuVisible = false;
+        app.chrome.hierarchyMenuVisible = false;
         app.invalidateView();
       }, app.projectVariants.snapshot().switchAllowed));
     }
-    final objectMenu = Menu(objectItems, app.hierarchyMenuX, app.hierarchyMenuY, () -> {
-      app.hierarchyMenuVisible = false;
+    final objectMenu = Menu(objectItems, app.chrome.hierarchyMenuX, app.chrome.hierarchyMenuY, () -> {
+      app.chrome.hierarchyMenuVisible = false;
       app.invalidateView();
     });
     return StackChild("hierarchy-object-menu", objectMenu, 0.0, 0.0, 26);
@@ -200,9 +201,9 @@ class EditorMenus {
       app.invalidateView();
     };
     return StackChild("component-visibility",
-      VisibilityPanel.popup(app.treeModel, app.visibilityPopupX,
-      app.visibilityPopupY, app.viewportWidth, app.viewportHeight, !app.documents.blocked(), () -> {
-        app.visibilityPopupVisible = false;
+      VisibilityPanel.popup(app.treeModel, app.chrome.visibilityPopupX,
+      app.chrome.visibilityPopupY, app.viewportWidth, app.viewportHeight, !app.documents.blocked(), () -> {
+        app.chrome.visibilityPopupVisible = false;
         app.invalidateView();
       }), 0, 0, 25, LayoutAxis.grow(), LayoutAxis.grow());
   }
@@ -232,8 +233,8 @@ class EditorMenus {
       "scene.toggle-collision-details",
       "scene.toggle-annotations-through-geometry"
     ]);
-    final options = Menu(items, app.viewportOptionsX, app.viewportOptionsY, () -> {
-      app.viewportOptionsVisible = false;
+    final options = Menu(items, app.chrome.viewportOptionsX, app.chrome.viewportOptionsY, () -> {
+      app.chrome.viewportOptionsVisible = false;
       app.invalidateView();
     });
     return StackChild("viewport-options-menu", options, 0.0, 0.0, 25);
@@ -264,8 +265,8 @@ class EditorMenus {
     }),
       MenuItem("left", "Left view", () -> {
       app.perspectiveViewport?.applyOrientationTarget(ViewportOrientationCube.LEFT);
-    })], app.viewAngleMenuX, app.viewAngleMenuY, () -> {
-      app.viewAngleMenuVisible = false;
+    })], app.chrome.viewAngleMenuX, app.chrome.viewAngleMenuY, () -> {
+      app.chrome.viewAngleMenuVisible = false;
       app.invalidateView();
     });
     return StackChild("view-angle-menu", angleMenu, 0.0, 0.0, 25);
@@ -285,7 +286,7 @@ class EditorMenus {
   /** The command palette. */
   static function paletteLayer(app:ReferenceEditorApp):StackChild {
     final palette = CommandPalette(app.commands, app.ui.commandContext, 0.0, 0.0, "", () -> {
-      app.paletteVisible = false;
+      app.chrome.paletteVisible = false;
       app.invalidateView();
     }, _ -> {
       app.log("Command executed from palette");
@@ -323,7 +324,7 @@ class EditorMenus {
         ],
         app.settingsTab,
         app.showSettingsTab,
-        ReferenceEditorApp.fillStyle(),
+        EditorStyles.fillStyle(),
         null,
         null,
         null,
@@ -332,7 +333,7 @@ class EditorMenus {
         body)),
       Keyed("actions", Row([Keyed("close", close)], closeRow))
     ],
-      ReferenceEditorApp.actionColumnStyle());
+      EditorStyles.actionColumnStyle());
     return Dialog("Editor Settings",
       content,
       app.closeSettings,
@@ -342,7 +343,7 @@ class EditorMenus {
   static function renameDialog(app:ReferenceEditorApp):View {
     final fieldStyle = LayoutStyle();
     fieldStyle.width = LayoutAxis.stretch();
-    final field = TextField(app.renameValue, value -> app.renameValue = value, style: fieldStyle,
+    final field = TextField(app.chrome.renameValue, value -> app.chrome.renameValue = value, style: fieldStyle,
       label: "Object name", onSubmit: _ -> app.finishRename());
     final confirm = Button("Rename", null, app.finishRename, null, ButtonVariant.Primary);
     final content = Column([
@@ -350,12 +351,12 @@ class EditorMenus {
       Keyed("actions",
         Row([
           Keyed("save", confirm),
-          Keyed("cancel", Button("Cancel", null, () -> app.renameId = null))
+          Keyed("cancel", Button("Cancel", null, () -> app.chrome.renameId = null))
         ],
-        ReferenceEditorApp.actionRowStyle()))
+        EditorStyles.actionRowStyle()))
     ],
-      ReferenceEditorApp.actionColumnStyle());
-    return Dialog("Rename object", content, () -> app.renameId = null, 360.0);
+      EditorStyles.actionColumnStyle());
+    return Dialog("Rename object", content, () -> app.chrome.renameId = null, 360.0);
   }
 
   /** Asks before another tab takes over: the simulation belongs to the active document and does not outlive the switch. */

@@ -1,6 +1,7 @@
 package app.editor.viewport;
 
 import app.Main.ReferenceEditorApp;
+import app.core.ui.EditorStyles;
 import app.simulation.ProjectKinematicPreview;
 import app.ui.EditorPerspectiveViewport;
 import haxeon.ui.Insets;
@@ -276,7 +277,7 @@ class InspectionCameraPanel implements Observable implements Disposable {
       () -> viewChanged(app, activeViewport)) : liveViews(activeViewport, () -> viewChanged(app, activeViewport))));
     rows.push(Keyed("caption", paragraph("Orbit / pan / wheel zoom · independent view")));
     // The picture takes the room a tall dock has left, and a short dock scrolls to the rest.
-    return ScrollView(Column(rows, style), ReferenceEditorApp.fillStyle(), label: "Inspection camera controls",
+    return ScrollView(Column(rows, style), EditorStyles.fillStyle(), label: "Inspection camera controls",
       fillViewport: true);
   }
 }

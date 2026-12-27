@@ -320,10 +320,7 @@ class TabSessionController {
     app.projectLinkEditor.reset();
     app.activeTabIndex = index;
     final tab = app.openTabs[index];
-    app.session = tab.session;
-    app.documents = tab.documents;
-    app.projectVariants = tab.projectVariants;
-    app.missionController = tab.missionController;
+    app.installTab(tab);
     app.sceneGeneration = -1;
     app.tabRevision++;
     EditorSessionManager.documentChanged(app);

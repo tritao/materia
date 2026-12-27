@@ -5,6 +5,7 @@ import app.core.editor.SceneHierarchyProvider;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import app.core.hxon.HxonSchemaInspector;
+import app.core.ui.EditorStyles;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.editor.InspectorPanel;
 import app.project.ProjectDocumentSession;
@@ -96,7 +97,7 @@ class RecipeDocumentDomain implements DocumentDomainHandler {
       + (if (session.canSaveAssembly()) " BOM lines · Linked placements" else if (session.canSaveRecipeAssembly())
       " BOM lines" else " BOM lines · Read-only");
     final rows = [
-      Keyed("heading", app.sectionHeading(title)),
+      Keyed("heading", EditorStyles.sectionHeading(title, app.appearance.theme.tokens)),
       Keyed("recipe-summary", Text(info))
     ];
     final assembly = mechanical.current.assembly;

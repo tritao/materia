@@ -5,6 +5,7 @@ import app.core.workbench.WorkbenchDescriptor;
 
 import app.Main.ReferenceEditorApp;
 import app.core.hxon.HxonSchemaInspector;
+import app.core.ui.EditorStyles;
 import app.editor.InspectorPanel;
 import app.editor.cad.CadInspectorSections;
 import app.editor.cad.CadObjectKinds;
@@ -160,11 +161,12 @@ class CadWorkbench {
     if (family == null && !hasSheetBends) return content;
     final parts:Array<Keyed> = [Keyed("dimensions", content)];
     if (hasSheetBends) {
-      parts.push(Keyed("part-sheet-bends-heading", app.sectionHeading("BEND TABLE")));
+      parts.push(Keyed("part-sheet-bends-heading",
+        EditorStyles.sectionHeading("BEND TABLE", app.appearance.theme.tokens)));
       parts.push(Keyed("part-sheet-bends",
-        ReferenceEditorApp.textLines(app.model.SceneCadFeatures.formatBendTable(part.sheetBends()))));
+        EditorStyles.textLines(app.model.SceneCadFeatures.formatBendTable(part.sheetBends()))));
     }
     if (family != null) parts.push(Keyed("family", FamilyPublishPanel.build(family, enabled, context)));
-    return Column(parts, ReferenceEditorApp.fillStyle());
+    return Column(parts, EditorStyles.fillStyle());
   }
 }

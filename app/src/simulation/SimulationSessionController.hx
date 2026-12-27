@@ -31,7 +31,7 @@ class SimulationSessionController {
       app.resumeAfterSimulationBuild = app.simulation.isRunning();
       app.afterSimulationBuild = after;
       final job = SimulationBuildJob(app.simulation, app.sensors, app.scene, app.session, app.hostContext?.events);
-      app.simulationBuild = job;
+      app.setSimulationBuild(job);
       app.simulationBuildPhase = job.control.currentPhase();
       app.invalidateView();
       return;
@@ -58,7 +58,7 @@ class SimulationSessionController {
       return;
     }
     if (app.simulationStop != null || app.simulationBuild != null || !app.simulation.isActive()) return;
-    app.simulationStop = SimulationStopJob(app.simulation, app.hostContext?.events);
+    app.setSimulationStop(SimulationStopJob(app.simulation, app.hostContext?.events));
     app.invalidateView();
   }
 
@@ -76,9 +76,9 @@ class SimulationSessionController {
       }
       // The job wakes the host when a worker phase ends, so waiting asks for no frames.
       if (!released) return;
-      app.simulationStop = null;
+      app.setSimulationStop(null);
     } catch (error:Exception) {
-      app.simulationStop = null;
+      app.setSimulationStop(null);
       app.prepareAfterSimulationStop = null;
       try app.simulation.recoverFailedStop() catch (recovery:Exception) app.log("Simulation stop recovery failed: "
         + '$recovery');
@@ -121,7 +121,7 @@ class SimulationSessionController {
     }
     final after = app.afterSimulationBuild;
     final resume = app.resumeAfterSimulationBuild;
-    app.simulationBuild = null;
+    app.setSimulationBuild(null);
     app.afterSimulationBuild = null;
     var prepared:Null<ApplicationSimulation> = null;
     try {

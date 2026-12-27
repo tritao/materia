@@ -10,6 +10,7 @@ import materia.project.JsonText;
 import std.process.Environment;
 #end
 import app.Main.ReferenceEditorApp;
+import app.core.ui.EditorStyles;
 import app.project.ProjectSourceLoader;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
@@ -145,7 +146,7 @@ class ProjectUiExtension implements std.Disposable {
       for (index in 0...lines.length) {
         if (buttons.length > 0 && actionAfter == index) {
           rows.push(Keyed("actions",
-            Row(buttons, ReferenceEditorApp.actionRowStyle())));
+            Row(buttons, EditorStyles.actionRowStyle())));
         }
         final line = lines[index].asObject();
         final text = line?.string("text");
@@ -155,7 +156,7 @@ class ProjectUiExtension implements std.Disposable {
     if (buttons.length > 0 && (lines == null
       || actionAfter == null || actionAfter < 0 || actionAfter >= lines.length)) {
       rows.push(Keyed("actions",
-        Row(buttons, ReferenceEditorApp.actionRowStyle())));
+        Row(buttons, EditorStyles.actionRowStyle())));
     }
     return Column(rows);
   }
@@ -250,7 +251,8 @@ class ProjectUiExtension implements std.Disposable {
   public static function panelFor(app:ReferenceEditorApp):Null<View> {
     if (app.session.projectReference == null) return null;
     if (app.projectUiError != null) return Text("Project UI extension: " + app.projectUiError);
-    return app.projectUiExtension?.panel(id -> runAction(app, id), label -> app.sectionHeading(label));
+    return app.projectUiExtension?.panel(id -> runAction(app, id),
+      label -> EditorStyles.sectionHeading(label, app.appearance.theme.tokens));
   }
 
   public static function runAction(app:ReferenceEditorApp, id:String):Void {
