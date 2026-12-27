@@ -688,7 +688,7 @@ class BlueprintAssemblyExporter {
         counts.set(occ.componentId, {partId: occ.componentId, desc: occ.label, qty: 1});
         order.push(occ.componentId);
       } else {
-        existing.qty++;
+        counts.set(occ.componentId, {partId: existing.partId, desc: existing.desc, qty: existing.qty + 1});
       }
     }
     for (i in 0...order.length) {

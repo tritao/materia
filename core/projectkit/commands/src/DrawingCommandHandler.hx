@@ -320,7 +320,8 @@ class DrawingCommandHandler implements DrawingCommandService {
         });
         order.push(item.componentId);
       } else {
-        existing.qty++;
+        counts.set(item.componentId,
+          {partId: existing.partId, desc: existing.desc, qty: existing.qty + 1, mat: existing.mat});
       }
     }
 
