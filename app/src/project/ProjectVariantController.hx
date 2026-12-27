@@ -29,7 +29,7 @@ class ProjectVariantController implements Observable {
   final events:Null<() -> Null<EventPump>>;
   var generation = -1;
   var variants:Array<ProjectVariant> = [];
-  @:allow(tests.HeadlessEditorProfile) var failure:Null<String> = null;
+  internal var failure:Null<String> = null;
   var loading:Null<ProjectLoadJob> = null;
   var loadingPhase:String = "";
   var loadingElapsedSeconds:Int = 0;

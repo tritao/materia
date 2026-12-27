@@ -98,12 +98,13 @@ class ProjectPersistence {
     final source = if (editing != null) editing.accepted else if (openSite != null) openSite.source
       else if (part != null) part.current.source else if (assembly != null) assembly.current.source.document.source
       else blueprint?.source;
+    final designProject = session.designProject;
     if (source != null) {
       return Json.print(JsonValue.Object(JsonObject.of([
         JsonField("path", session.path == null ? JsonValue.Null : JsonValue.Text(session.path)),
         JsonField("design", JsonValue.Text(part == null ? "design" : "part")),
         JsonField("manifest",
-          session.designProject == null ? JsonValue.Null : JsonValue.Text(session.designProject.path)),
+          designProject == null ? JsonValue.Null : JsonValue.Text(designProject.path)),
         JsonField("content", JsonValue.Text(source)),
         JsonField("draft", editing == null ? JsonValue.Null : JsonValue.Text(editing.draft)),
         JsonField("layers", JsonValue.List([for (layer in session.variant?.layers ?? [])
@@ -166,7 +167,8 @@ class ProjectPersistence {
           } else {
             final item = owner.read(link.id, revision).item;
             session.openMechanical(oldPath, revision, item.parts, owner:);
-            if (session.mechanical != null) session.mechanical.variantFiles = DesignProject.variantFiles(item);
+            final openedMechanical = session.mechanical;
+            if (openedMechanical != null) openedMechanical.variantFiles = DesignProject.variantFiles(item);
           }
         } else {
           session.openDesign(oldPath, content);

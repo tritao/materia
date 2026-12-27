@@ -157,7 +157,7 @@ class HxonDocumentOpenerRegistry {
       editing.dispose();
       throw error;
     }
-    session.architecture = editing;
+    session.setArchitecture(editing);
   }
 
   /** Open a multi-building `.site.hxon` source directly on `session`. */
@@ -173,7 +173,7 @@ class HxonDocumentOpenerRegistry {
       nextSensors = SensorConfiguration(null, owner);
       handedOff = true;
       session.replace(next, nextSensors, absolute, null, owner);
-      session.site = siteSession;
+      session.setSite(siteSession);
     } catch (error:Exception) {
       if (!handedOff) {
         next?.dispose();

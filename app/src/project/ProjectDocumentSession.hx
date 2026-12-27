@@ -300,7 +300,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   /** Face picks survive pose updates, but not a new assembly definition or mate overlay. */
   internal var assemblyDefinitionRevision:Int = 0;
 
-  @:allow(app.recipe.MatePickTool) function matePickCheck():() -> Bool {
+  internal function matePickCheck():() -> Bool {
     final loaded = generation;
     final revision = assemblyDefinitionRevision;
     final projection = mechanical?.current;
@@ -331,11 +331,18 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     }));
   }
   public var onPartSaved:Null<(String) -> Void> = null;
-  @:allow(app.recipe.ProjectRecipeController) public private(set) var assemblyRefreshError:Null<String> = null;
+  public private(set) var assemblyRefreshError:Null<String> = null;
   /** Non-blocking notice when the open HXON file changed on disk while unsaved local edits exist. */
   public private(set) var externalChangeNotice:Null<String> = null;
   internal function setPath(value:Null<String>):Void path = value;
-  internal function setDesignProject(value:Null<DesignProject>):Void designProject = value;
+  internal function setArchitecture(value:Null<ArchitectureSession>):Void
+    extensions.set(ArchitectureSession.DOC_KEY, value);
+  internal function setSite(value:Null<SiteSession>):Void extensions.set(SiteSession.DOC_KEY, value);
+  internal function setMechanical(value:Null<RecipeProject>):Void extensions.set(RecipeProject.DOC_KEY, value);
+  internal function setDesignProject(value:Null<DesignProject>):Void extensions.set(DesignProject.DOC_KEY, value);
+  internal function setAssemblyRefreshError(value:Null<String>):Void assemblyRefreshError = value;
+  internal function setPlacementReport(value:Null<InterferenceReport>):Void placementReport = value;
+  internal function bumpInterferenceRevision():Void interferenceRevision++;
   internal function setLoadedMaterialsAndMotions(materials:Array<MaterialDef>, motions:Array<RobotMotionTrack>):Void {
     customMaterials = materials;
     robotMotions = motions;
@@ -369,7 +376,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     projectAssemblyDefinition = value;
   internal function setProjectAssemblyState(value:Null<AssemblyStateRecord>):Void projectAssemblyState = value;
   internal function setProjectPhysical(value:Null<AssemblyPhysicalData>):Void projectPhysical = value;
-  internal function setBlueprintAssembly(value:Null<BlueprintAssemblySession>):Void blueprintAssembly = value;
+  internal function setBlueprintAssembly(value:Null<BlueprintAssemblySession>):Void
+    extensions.set(BlueprintAssemblySession.DOC_KEY, value);
   internal function setBlueprintAssetStore(value:Null<AssetStore>):Void {
     if (blueprintAssetStore != null && blueprintAssetStore != value) blueprintAssetStore.close();
     blueprintAssetStore = value;
@@ -425,7 +433,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     return publication;
   }
 
-  @:allow(app.recipe.ProjectRecipeController) final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
+  internal final recipeRegistry:Null<machinekit.component.ComponentRegistry>;
 
   public function new(internal final demoContent:Bool = true,
       ?recipeRegistry:machinekit.component.ComponentRegistry) {
@@ -470,8 +478,12 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     scene.part?.beginProfile("XY");
   }
 
-  @:allow(app.project.HxonDocumentOpenerRegistry) public private(set) var architecture:Null<ArchitectureSession>;
-  @:allow(app.project.HxonDocumentOpenerRegistry) public private(set) var site:Null<SiteSession> = null;
+  public var architecture:Null<ArchitectureSession> {
+    get return extensions.get(ArchitectureSession.DOC_KEY);
+  }
+  public var site:Null<SiteSession> {
+    get return extensions.get(SiteSession.DOC_KEY);
+  }
   @:unobservable internal var fileWatcher:Null<HxonFileWatcher> = null;
 
   final standardWorkbenches = BuiltinWorkbenches.standard();
@@ -494,7 +506,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   }
 
   /** The files behind a composed document: its complete base, and the variants on top. Saving writes the last one only. */
-  @:allow(app.recipe.ProjectRecipeController) public private(set) var variant:Null<DocumentVariant> = null;
+  public private(set) var variant:Null<DocumentVariant> = null;
 
   /** Whether the currently open document was loaded from a `DocumentVariant` overlay file. */
   public var isVariantDocument:Bool {
@@ -538,9 +550,13 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   internal function openSite(absolute:Null<String>, source:String):Void
     HxonDocumentOpenerRegistry.openSite(this, absolute, source);
 
-  @:allow(app.recipe.ProjectRecipeController) public private(set) var mechanical:Null<RecipeProject>;
+  public var mechanical:Null<RecipeProject> {
+    get return extensions.get(RecipeProject.DOC_KEY);
+  }
   @:unobservable public final sharedBlueprintCache:CompiledBlueprintCache = CompiledBlueprintCache(128);
-  public private(set) var blueprintAssembly:Null<BlueprintAssemblySession> = null;
+  public var blueprintAssembly:Null<BlueprintAssemblySession> {
+    get return extensions.get(BlueprintAssemblySession.DOC_KEY);
+  }
   @:unobservable public private(set) var blueprintAssetStore:Null<AssetStore> = null;
   @:unobservable public private(set) var blueprintGeometryCache:Null<BlueprintGeometryCache> = null;
   public private(set) var blueprintSimModel:Null<simkit.assembly.AssemblySimModel> = null;
@@ -565,17 +581,20 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   }
 
   /** Transient pairs for the current placement gesture, independent of the accepted assembly check. */
-  @:allow(app.recipe.RecipeHandles) @:allow(app.recipe.ProjectRecipeController) public private(set) var placementReport:Null<InterferenceReport>;
+  public private(set) var placementReport:Null<InterferenceReport>;
 
   /** Advisory result of the last interference check. It is never saved and is not part of history. */
-  @:allow(app.recipe.ProjectRecipeController) var interference:Null<{
+  internal var interference:Null<{
     revision:app.recipe.RecipeProject.RecipeProjection,
     report:InterferenceReport
   }>;
   /** Changes whenever the result or its highlighted pair does. */
-  @:allow(app.recipe.ProjectRecipeController) public private(set) var interferenceRevision:Int = 0;
+  public private(set) var interferenceRevision:Int = 0;
 
-  public function canCheckInterference():Bool return mechanical != null && mechanical.current.assembly != null;
+  public function canCheckInterference():Bool {
+    final project = mechanical;
+    return project != null && project.current.assembly != null;
+  }
 
   /** Check the accepted revision. Runs synchronously, so only call it for an explicit user action. */
   public function checkInterference():InterferenceReport return ProjectRecipeController.checkInterference(this);
@@ -739,14 +758,16 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   internal function openPart(absolute:Null<String>, source:String):Void
     ProjectDocumentLoader.openPart(this, absolute, source);
 
-  @:allow(app.recipe.ProjectRecipeController) public private(set) var designProject:Null<DesignProject>;
+  public var designProject:Null<DesignProject> {
+    get return extensions.get(DesignProject.DOC_KEY);
+  }
 
   /** Open the exact text checked by ProjectKit without a second, unbounded file read. */
   public function openLinked(selection:DesignProject.DesignSelection):Void
     ProjectDocumentLoader.openLinked(this, selection);
 
   /** Saved files this assembly uses that its geometry does not show yet. */
-  @:allow(app.recipe.ProjectRecipeController) var pendingRefresh:Array<String> = [];
+  internal var pendingRefresh:Array<String> = [];
 
   /** Refresh a dependent tab, or keep the file for `retryRefresh` when that is not possible now. */
   internal function refreshSavedPart(saved:String):Null<String>
@@ -757,7 +778,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     return ProjectRecipeController.retryRefresh(this, background);
 
   internal function attachProject(project:DesignProject):Void {
-    designProject = project.links.exists(link -> project.location(link) == path) ? project : null;
+    setDesignProject(project.links.exists(link -> project.location(link) == path) ? project : null);
   }
 
   /** Open a linked `.project.hxon` design project or HXON document. */
@@ -788,7 +809,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
 
   public function restoreLiveState(value:String):Void ProjectPersistence.restoreLiveState(this, value);
 
-  @:allow(app.project.SceneDocumentController)
   internal function openContent(absolute:String, text:String, ?snapshot:ProjectManifestSnapshot):Void
     ProjectDocumentLoader.openContent(this, absolute, text, snapshot);
 
@@ -906,7 +926,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
   public function beginAssemblyJointEdit(jointId:String):ProjectJointEdit
     return ProjectAssemblyController.beginAssemblyJointEdit(this, jointId);
 
-  @:allow(app.project.ProjectJointEdit) function previewJointEdit(before:AssemblyStateRecord,
+  internal function previewJointEdit(before:AssemblyStateRecord,
       jointId:String, value:Float):Void ProjectAssemblyController.previewJointEdit(this, before, jointId, value);
 
   /**
@@ -954,21 +974,21 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     return ProjectAssemblyController.beginAssemblyDrag(this, sceneId, worldPoint);
 
   /** Whether the assembly is still the one seen now: false after any edit, undo, refresh or load. */
-  @:allow(app.project.ProjectAssemblyDrag) function assemblyRevisionCheck():() -> Bool
+  internal function assemblyRevisionCheck():() -> Bool
     return ProjectAssemblyController.assemblyRevisionCheck(this);
 
   /** Drops a drag's preview and shows the recorded configuration again, without recording history. */
-  @:allow(app.project.ProjectAssemblyDrag) function discardAssemblyPreview():Void
+  internal function discardAssemblyPreview():Void
     ProjectAssemblyController.discardAssemblyPreview(this);
 
   /**
    * Shows a drag's preview, the configuration `record` with each occurrence at `poseOf(occurrence)`, without recording
    * history.
    */
-  @:allow(app.project.ProjectAssemblyDrag) function previewAssemblyDrag(record:AssemblyStateRecord,
+  internal function previewAssemblyDrag(record:AssemblyStateRecord,
       poseOf:(String) -> AssemblyFrame):Void ProjectAssemblyController.previewAssemblyDrag(this, record, poseOf);
 
-  @:allow(app.project.ProjectAssemblyDrag) @:allow(app.project.ProjectJointEdit) function finishAssemblyDrag(label:String,
+  internal function finishAssemblyDrag(label:String,
       before:AssemblyStateRecord,
       after:Null<AssemblyStateRecord>):Bool
     return ProjectAssemblyController.finishAssemblyDrag(this, label, before, after);
@@ -1026,9 +1046,13 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     return name + (isDirty() ? " *" : "");
   }
 
-  public function isDirty():Bool return document.isDirty || scene.hasUnsavedSketchDraftChanges()
-    || (architecture != null && architecture.draft != architecture.accepted)
-    || (blueprintAssembly != null && blueprintAssembly.isDirty);
+  public function isDirty():Bool {
+    final arch = architecture;
+    final bp = blueprintAssembly;
+    return document.isDirty || scene.hasUnsavedSketchDraftChanges()
+      || (arch != null && arch.draft != arch.accepted)
+      || (bp != null && bp.isDirty);
+  }
 
   internal function replace(next:EditorScene,
       nextSensors:SensorConfiguration,
@@ -1051,25 +1075,16 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
       if (nextOwnership != null && nextOwnership != scriptOwnership) nextOwnership.dispose();
       throw failure;
     }
-    final previousArchitecture = architecture;
-    final previousSite = site;
-    final previousMechanical = mechanical;
-    final previousBlueprint = blueprintAssembly;
     fileWatcher?.stop();
     invalidateInterference();
     assemblyRefreshError = null;
     externalChangeNotice = null;
     publication = null;
-    designProject = null;
     variant = null;
-    mechanical = null;
-    resetBlueprintState(false);
     savedSource = null;
     pendingRefresh = [];
     recipeDraft = null;
     placementError = null;
-    architecture = null;
-    site = null;
     final previous = scene;
     final previousSensors = sensors;
     final previousOwnership = scriptOwnership;
@@ -1121,11 +1136,8 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     insertion = null;
     generation++;
     extensions.clear();
-    previousArchitecture?.dispose();
-    previousSite?.dispose();
+    resetBlueprintResources();
     previous.part?.close();
-    previousMechanical?.close();
-    previousBlueprint?.close();
     previous.dispose();
     previousSensors.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
@@ -1171,7 +1183,6 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
       materials:Array<MaterialDef>):Array<SceneObjectData>
     return ProjectPersistence.materializeProject(baseline, project, authored, diagnostics, materials);
 
-  @:allow(app.project.SceneDocumentController)
   internal static function checkedPath(value:String):String return ProjectDocumentLoader.checkedPath(value);
 
   function releaseFrameRecipes(except:Null<cadkit.parametric.Document>):Void
@@ -1182,16 +1193,9 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     fileWatcher = null;
     activeWatcher?.dispose();
     extensions.dispose();
-    final currentArch = architecture;
-    currentArch?.dispose();
-    architecture = null;
-    final currentSite = site;
-    currentSite?.dispose();
-    site = null;
     attachedContributors = [];
     scene.part?.close();
-    mechanical?.close();
-    resetBlueprintState(true);
+    resetBlueprintResources();
     sharedBlueprintCache.dispose();
     releaseFrameRecipes(recipeDocument);
     scene.dispose();
@@ -1200,9 +1204,7 @@ class ProjectDocumentSession implements DocumentSessionSurface implements Machin
     ProjectRecipeController.forgetAndCloseRecipe(recipeDocument);
   }
 
-  function resetBlueprintState(closeSession:Bool):Void {
-    if (closeSession) blueprintAssembly?.close();
-    blueprintAssembly = null;
+  function resetBlueprintResources():Void {
     blueprintAssetStore?.close();
     blueprintAssetStore = null;
     blueprintGeometryCache?.clear();

@@ -85,7 +85,8 @@ class ProjectDocumentLoader {
     final absolute = selection.project.location(item.link);
     openLayers(session, absolute, item.document.source, item.variant, item.parts, item.link.kind == Part,
       selection.project);
-    if (session.mechanical != null) session.mechanical.variantFiles = DesignProject.variantFiles(item);
+    final openedMechanical = session.mechanical;
+    if (openedMechanical != null) openedMechanical.variantFiles = DesignProject.variantFiles(item);
     session.setDesignProject(selection.project);
   }
 

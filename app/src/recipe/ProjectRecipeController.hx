@@ -34,7 +34,7 @@ class ProjectRecipeController {
       borrow: () -> current.occurrenceInstance(entry.path).shape()
     }], view.engagementAllowance);
     session.interference = {revision: current, report: report};
-    session.interferenceRevision++;
+    session.bumpInterferenceRevision();
     return report;
   }
 
@@ -50,7 +50,7 @@ class ProjectRecipeController {
     final ids = [RecipeScene.objectId(pair.a), RecipeScene.objectId(pair.b)];
     session.scene.select(ids[0]);
     session.scene.highlightObjects(ids);
-    session.interferenceRevision++;
+    session.bumpInterferenceRevision();
     return true;
   }
 
@@ -58,7 +58,7 @@ class ProjectRecipeController {
     if (session.interference == null) return;
     session.interference = null;
     session.scene.highlightObjects(null);
-    session.interferenceRevision++;
+    session.bumpInterferenceRevision();
   }
 
   public static function mechanicalDocumentId(session:ProjectDocumentSession):Null<String> {
@@ -162,7 +162,7 @@ class ProjectRecipeController {
           }
         }
         target.replaceGeneratedGeometry(update.records, update.meshes);
-        session.placementReport = null;
+        session.setPlacementReport(null);
         session.insertion = null;
         invalidateInterference(session);
         session.placementError = null;
@@ -178,7 +178,7 @@ class ProjectRecipeController {
       nextSensors = SensorConfiguration(null, project.document);
       handedOff = true;
       session.replace(next, nextSensors, absolute, null, project.document, background);
-      session.mechanical = project;
+      session.setMechanical(project);
     } catch (error:Exception) {
       if (!handedOff) {
         next?.dispose();
@@ -230,13 +230,14 @@ class ProjectRecipeController {
       if (ProjectPersistence.changedOnDisk(session, session.pendingRefresh) != null)
         throw Exception("The assembly changed on disk. Reopen it to load the changes.");
       openMechanical(session, session.path, item.document, item.parts, background, project);
-      session.variant = item.variant;
+      session.setVariant(item.variant);
       session.savedSource = item.variant == null ? item.document.source : null;
-      if (session.mechanical != null) session.mechanical.variantFiles = DesignProject.variantFiles(item);
-      session.designProject = project;
+      final refreshed = session.mechanical;
+      if (refreshed != null) refreshed.variantFiles = DesignProject.variantFiles(item);
+      session.setDesignProject(project);
       return null;
     } catch (failure:Exception) {
-      session.assemblyRefreshError = 'Showing previous geometry for ${link.label}. ${failure.message}';
+      session.setAssemblyRefreshError('Showing previous geometry for ${link.label}. ${failure.message}');
       return session.assemblyRefreshError;
     }
   }

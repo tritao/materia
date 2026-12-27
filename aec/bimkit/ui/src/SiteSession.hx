@@ -3,6 +3,7 @@ package bimkit.ui;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
 import bimkit.core.Site;
@@ -56,6 +57,10 @@ typedef PreparedSiteScene = {
  * and keeps exact OCCT `LiveModel` compilation opt-in/lazy via `liveModelFor(...)`.
  */
 class SiteSession implements Observable implements std.Disposable {
+  /** Document session extension slot key storing the active multi-building site session. */
+  public static final DOC_KEY = ExtensionKey<SiteSession>("bim.site-session",
+    raw -> raw as? SiteSession);
+
   public static inline final BUILDING_PREFIX = "site:building:";
   public static inline final GUIDE_PREFIX = "site:guide:";
 

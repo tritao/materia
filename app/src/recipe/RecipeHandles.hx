@@ -366,7 +366,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     checkedPose = "";
     nextCheck = 0;
     if (session.placementReport != null) {
-      session.placementReport = null;
+      session.setPlacementReport(null);
       checkRevision++;
     }
   }
@@ -408,7 +408,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     if (same && (drag != null || joints.dragging()) && now < nextCheck) {
       // Never show a result for the previous position while waiting for the next sample.
       if (session.placementReport != null) {
-        session.placementReport = null;
+        session.setPlacementReport(null);
         checkRevision++;
       }
       return true;
@@ -418,11 +418,11 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag imple
     checkedDraft = draft;
     checkedPose = pose;
     try {
-      session.placementReport = evaluate(check);
+      session.setPlacementReport(evaluate(check));
     } catch (error:Exception) {
       final failed = InterferenceReport();
       failed.missing.push({id: id, reason: error.message});
-      session.placementReport = failed;
+      session.setPlacementReport(failed);
     }
     checkRevision++;
     nextCheck = now + 0.075;

@@ -2,6 +2,7 @@ package simkit.blueprint.ui;
 
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import cadkit.parametric.AssetStore;
 import cadkit.parametric.BlueprintCompiler.CompiledBlueprint;
 import cadkit.parametric.BlueprintCompiler.FastPreviewMesh;
@@ -127,6 +128,10 @@ private typedef CommitRevisionOptions = {
  * handles, leaving accepted state, geometry, and redo history untouched on rejection.
  */
 class BlueprintAssemblySession implements BlueprintSceneSource implements DrawingAssemblySource implements Observable implements std.Disposable {
+  /** Document session extension slot key storing the active ADR-006 blueprint assembly session. */
+  public static final DOC_KEY = ExtensionKey<BlueprintAssemblySession>("sim.blueprint-assembly-session",
+    raw -> raw as? BlueprintAssemblySession);
+
   public private(set) var source:String = "";
   public private(set) var path:Null<String>;
   public private(set) var lockfilePath:Null<String> = null;

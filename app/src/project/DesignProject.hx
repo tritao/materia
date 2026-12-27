@@ -1,5 +1,6 @@
 package app.project;
 
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import materia.project.FileAccess;
 import projectkit.authoring.ProjectEdit;
 import projectkit.authoring.ProjectFiles;
@@ -13,6 +14,10 @@ import std.fs.Path;
 
 /** The shared navigation context for design tabs. Live edits belong to the tabs. */
 class DesignProject implements Observable {
+  /** Document session extension slot key storing the shared design project context. */
+  public static final DOC_KEY = ExtensionKey<DesignProject>("project.design-project",
+    raw -> raw as? DesignProject);
+
   public final path:String;
   public final name:String;
   final directory:Path;

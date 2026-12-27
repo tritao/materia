@@ -1,6 +1,7 @@
 package app.recipe;
 
 import app.core.project.ProjectEditCoordinator;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import cadkit.parametric.Document;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.Placement;
@@ -14,7 +15,11 @@ import machinekit.component.BomItem;
 import machinekit.document.MachineKitDocuments;
 
 /** Opt-in host for one HXON recipe project. History retains only authoring snapshots. */
-class RecipeProject {
+class RecipeProject implements std.Disposable {
+  /** Document session extension slot key storing the active mechanical recipe project session. */
+  public static final DOC_KEY = ExtensionKey<RecipeProject>("recipe.mechanical-project",
+    raw -> raw as? RecipeProject);
+
   public final document:EditorDocument;
   public private(set) var current:RecipeProjection;
   final edits:ProjectEditCoordinator;
@@ -83,10 +88,11 @@ class RecipeProject {
     document.clearHistory();
     current.dispose();
   }
+
+  public function dispose():Void close();
 }
 
 /** Borrowed read-only view, valid until the next successful edit or close. */
-@:allow(app.recipe.RecipeProject, app.recipe.PartInsertion, app.recipe.PlacementInterference)
 class RecipeProjection {
   /** ProjectKit view of this revision. Null for a components-only document. */
   public final assembly:Null<AssemblyView>;
@@ -115,7 +121,7 @@ class RecipeProjection {
     bom.lines(); // Validate included purchase owners before publication.
   }
 
-  static function prepare(source:RecipeDocument,
+  internal static function prepare(source:RecipeDocument,
       validate:Null<(RecipeProjection) -> Result<Void, String>>):RecipeProjection {
     final built = switch source.projectAssembly() {
       case Ok(value): value;
@@ -156,8 +162,7 @@ class RecipeProjection {
     return instances.exists(id) ? id : null;
   }
 
-  @:allow(app.recipe.RecipeScene, app.recipe.FaceAlignment,
-    app.recipe.MatePickTool) function shape(id:String):cadkit.Shape return instance(id).shape();
+  internal function shape(id:String):cadkit.Shape return instance(id).shape();
   public function cylinder(sceneId:String, index:Int):machinekit.authoring.CoaxialMate.CylinderPick {
     final id = memberOf(sceneId) ?? throw Exception("Pick an assembly occurrence");
     if (id.contains("/")) throw Exception("Pattern copies and nested parts cannot be mated");
@@ -190,7 +195,7 @@ class RecipeProjection {
   public function connector(id:String, name:String):Placement return instance(id).connector(name);
   public function lines():Array<BomItem> return bom.lines();
   public function isClosed():Bool return cad.isClosed();
-  function dispose():Void {
+  internal function dispose():Void {
     mounts = null;
     cad.close();
   }

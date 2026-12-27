@@ -101,8 +101,9 @@ class BimDocumentDomain implements DocumentDomainHandler {
   public function attachViewportHandles(session:ProjectDocumentSession,
       viewport:EditorPerspectiveViewport,
       scene:EditorScene):Void {
-    if (viewport.parameters == null && session.architecture != null) {
-      viewport.parameters = ArchitectureHandles(session.architecture, scene, viewport.frameSelected,
+    final editing = session.architecture;
+    if (viewport.parameters == null && editing != null) {
+      viewport.parameters = ArchitectureHandles(editing, scene, viewport.frameSelected,
         viewport.frameRegion);
     }
   }

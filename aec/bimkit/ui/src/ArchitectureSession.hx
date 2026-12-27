@@ -1,12 +1,12 @@
 package bimkit.ui;
 
-import bimkit.ui.RoomPresets.RoomPreset;
 import app.core.hxon.HxonCodeState;
 import app.core.hxon.HxonSourceLinks;
 import app.core.hxon.HxonSourceLinks.HxonSourceLocation;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.SceneSurface;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
@@ -14,6 +14,7 @@ import app.core.workbench.WorkbenchFactories;
 import app.core.workbench.WorkbenchRegistry;
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
+import bimkit.ui.RoomPresets.RoomPreset;
 import cadkit.parametric.CompiledBlueprintCache;
 import deliverykit.AecDeliveryState;
 import deliverykit.BuildingWarnings.BuildingWarning;
@@ -25,6 +26,10 @@ import std.document.ImportResolver;
 
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
 class ArchitectureSession implements WorkbenchDocumentOwner implements Observable implements std.Disposable {
+  /** Document session extension slot key storing the active BIM architecture session. */
+  public static final DOC_KEY = ExtensionKey<ArchitectureSession>("bim.architecture-session",
+    raw -> raw as? ArchitectureSession);
+
   public final live:LiveModel;
   @:unobservable public final blueprintCache:CompiledBlueprintCache;
   @:unobservable final ownsBlueprintCache:Bool;

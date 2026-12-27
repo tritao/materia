@@ -186,7 +186,7 @@ class SceneCardModel {
 }
 
 /** Counts the changes input made to a card, so that the frame after one builds the card again. */
-private class SceneCardRevision implements Observable {
+internal class SceneCardRevision implements Observable {
   public var count = 0;
 
   public function new() {}
@@ -196,22 +196,22 @@ private class SceneCardRevision implements Observable {
 class SceneControlsCard {
   public final model:SceneCardModel = SceneCardModel();
   final headerClicks = DoubleClicks();
-  @:allow(app.editor.viewport.SceneCardLayer) var cardWidth:Float = 300.0;
-  @:allow(app.editor.viewport.SceneCardLayer) var cardHeight:Float = 40.0;
-  @:allow(app.editor.viewport.SceneCardLayer) var viewWidth:Float = 0.0;
-  @:allow(app.editor.viewport.SceneCardLayer) var viewHeight:Float = 0.0;
+  internal var cardWidth:Float = 300.0;
+  internal var cardHeight:Float = 40.0;
+  internal var viewWidth:Float = 0.0;
+  internal var viewHeight:Float = 0.0;
   /** The height layout last gave the card's layer, which bounds an expanded card; 0 before the first layout. */
-  @:allow(app.editor.viewport.SceneCardLayer) var layerHeight:Float = 0.0;
+  internal var layerHeight:Float = 0.0;
   // Nodes of the latest build, read by pointer handlers for bounds; not tracked state.
-  @:allow(app.editor.viewport.SceneCardLayer, app.editor.viewport.DragRegion) var layerNode:Null<ViewRoot> = null;
-  @:allow(app.editor.viewport.SceneCardLayer, app.editor.viewport.DragRegion) var cardNode:Null<ViewRoot> = null;
+  internal var layerNode:Null<ViewRoot> = null;
+  internal var cardNode:Null<ViewRoot> = null;
   var grabX:Float = 0.0;
   var grabY:Float = 0.0;
   var downX:Float = 0.0;
   var downY:Float = 0.0;
   var pressed:Bool = false;
   var pressPointer:Int = -1;
-  @:allow(app.editor.viewport.SceneCardLayer) final revision = SceneCardRevision();
+  internal final revision = SceneCardRevision();
   var invalidate:() -> Void = () -> {};
 
   public function new() {}
@@ -249,8 +249,7 @@ class SceneControlsCard {
     return SceneCardLayer(this, controls, summaryText, availableWidth, tokens);
   }
 
-  @:allow(app.editor.viewport.SceneCardLayer)
-  @:allow(app.editor.viewport.DragRegion) function press(x:Float, y:Float, pointerId:Int, cardOriginX:Float,
+  internal function press(x:Float, y:Float, pointerId:Int, cardOriginX:Float,
       cardOriginY:Float):Void {
     pressed = true;
     pressPointer = pointerId;
@@ -260,8 +259,7 @@ class SceneControlsCard {
     grabY = y - cardOriginY;
   }
 
-  @:allow(app.editor.viewport.SceneCardLayer)
-  @:allow(app.editor.viewport.DragRegion) function move(x:Float, y:Float, pointerId:Int, layerX:Float, layerY:Float,
+  internal function move(x:Float, y:Float, pointerId:Int, layerX:Float, layerY:Float,
       w:Float,
       h:Float):Bool {
     if (!pressed || pointerId != pressPointer) return false;
@@ -278,8 +276,7 @@ class SceneControlsCard {
   }
 
   /** Returns true when the release ended a drag. */
-  @:allow(app.editor.viewport.SceneCardLayer)
-  @:allow(app.editor.viewport.DragRegion) function release(pointerId:Int, canceled:Bool,
+  internal function release(pointerId:Int, canceled:Bool,
       event:haxeon.ui.core.UiEvent):Bool {
     if (!pressed || pointerId != pressPointer) return false;
     pressed = false;
@@ -296,14 +293,12 @@ class SceneControlsCard {
     invalidate();
   }
 
-  @:allow(app.editor.viewport.SceneCardLayer)
-  function toggle():Void {
+  internal function toggle():Void {
     model.toggleCollapsed();
     changed();
   }
 
-  @:allow(app.editor.viewport.SceneCardLayer)
-  function measured(w:Float, h:Float):Void {
+  internal function measured(w:Float, h:Float):Void {
     cardWidth = w;
     cardHeight = h;
   }

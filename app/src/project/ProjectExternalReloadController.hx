@@ -38,8 +38,8 @@ class ProjectExternalReloadController {
     }
     final bp = session.blueprintAssembly;
     if (bp != null) {
-      final projectDir = session.designProject == null ? null
-        : std.fs.Path.of(session.designProject.path).parent()?.toString();
+      final project = session.designProject;
+      final projectDir = project == null ? null : std.fs.Path.of(project.path).parent()?.toString();
       final assemblyDir = std.fs.Path.of(currentPath).parent()?.toString();
       final scanDir = projectDir ?? assemblyDir;
       if (scanDir != null) {
