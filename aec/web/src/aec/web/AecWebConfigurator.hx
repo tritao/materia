@@ -8,12 +8,14 @@ import codes.pt.Rule.RuleResult;
 import codes.pt.Rule.RuleStatus;
 import codes.pt.ServiceRules;
 import deliverykit.BuildingBudget;
+import drawingkit.SheetPdf;
 import drawingkit.SheetSvg;
 import framingkit.ConnectionAudit;
 import framingkit.ManufacturingAudit;
 import framingkit.authoring.FramingPipeline;
 import std.bytes.Bytes;
 import std.document.Document;
+import std.encoding.Base64;
 import std.expression.Context;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -375,8 +377,7 @@ class AecWebConfigurator {
 
   /**
    * Compose one sheet from a preset or custom HXON source and export it as pure in-memory
-   * AutoCAD R12 DXF (`"dxf"`) or SVG (`"svg"`). Structured so adding `"pdf"` (base64-encoded
-   * `SheetPdf.render` bytes) requires only one additional branch below.
+   * AutoCAD R12 DXF (`"dxf"`), SVG (`"svg"`), or PDF/A-2b (`"pdf"`, base64-encoded).
    */
   public static function exportSheet(presetId:String, source:Null<String>, sheetId:Null<String>,
       sheetNumber:Null<String>, format:String):JsonValue {
@@ -390,8 +391,8 @@ class AecWebConfigurator {
     }
 
     final fmt = format.trim().toLowerCase();
-    if (fmt != "dxf" && fmt != "svg") {
-      return errorJson('Unsupported exportSheet format "$format" (expected "dxf" or "svg")');
+    if (fmt != "dxf" && fmt != "svg" && fmt != "pdf") {
+      return errorJson('Unsupported exportSheet format "$format" (expected "dxf", "svg", or "pdf")');
     }
 
     final plan = switch FramingPipeline.loadWithImports(effectiveSource, AecBuildingCatalog.importResolver(),
@@ -437,13 +438,19 @@ class AecWebConfigurator {
         };
         exportSheetSuccess(fmt, resolvedId, resolvedNumber, resolvedTitle, '$stem.svg', "image/svg+xml", "utf-8",
           svg);
-      // Extension point for pure-Haxeon PDF export (post-Track 1):
-      // case "pdf":
-      //   final composed = ...;
-      //   final pdfBytes = ... SheetPdf.render([composed], resolvedTitle);
-      //   exportSheetSuccess("pdf", ..., '$stem.pdf', "application/pdf", "base64", Base64.encode(pdfBytes));
+      case "pdf":
+        final composed = switch Sheets.compose(sheeted, resolvedId, null, ext) {
+          case Ok(page): page;
+          case Err(e): return errorJson('Sheet composition failed: $e');
+        };
+        final pdfBytes = switch SheetPdf.render([composed], resolvedTitle) {
+          case Ok(bytes): bytes;
+          case Err(e): return errorJson('PDF export failed: $e');
+        };
+        exportSheetSuccess("pdf", resolvedId, resolvedNumber, resolvedTitle, '$stem.pdf', "application/pdf",
+          "base64", Base64.encode(pdfBytes));
       default:
-        errorJson('Unsupported exportSheet format "$format" (expected "dxf" or "svg")');
+        errorJson('Unsupported exportSheet format "$format" (expected "dxf", "svg", or "pdf")');
     };
   }
 

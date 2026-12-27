@@ -18,8 +18,9 @@ top of Materia's pure-data AEC kits (`archkit`, `bimkit.core`, `framingkit`, `fr
   `archkit.Plan.schema()` using 1-based `(line, column)` Unicode code-point coordinates. Provides live
   debounced evaluation, inline schema/syntax diagnostics (click to jump), `Ctrl+Space` schema-aware
   completions, hover documentation, and `#id` symbol outline linked bidirectionally with 3D picking.
-- **Client-Side Sheet Exports (`op: "exportSheet"`)**: instant zero-server-round-trip **Download SVG**
-  and **Download DXF (R12 / `AC1009`)** sheet downloads with native `ARC`/`CIRCLE` door swings.
+- **Client-Side Sheet Exports (`op: "exportSheet"`)**: instant zero-server-round-trip **Download SVG**,
+  **Download DXF (R12 / `AC1009`)** with native `ARC`/`CIRCLE` door swings, and **Download PDF/A-2b**
+  rendered purely in-browser by `drawingkit.SheetPdf`.
 
 ## Build & Verify
 
@@ -30,7 +31,7 @@ bash aec/web/build.sh && node aec/web/check.mjs
 `build.sh` compiles `aec/web/haxeon.toml` with `--target wasm-gc --build-mode release` into
 `aec/web/dist/aec-web.wasm` and copies `aec/web/site/` assets into `aec/web/dist/` (gitignored).
 `check.mjs` loads `aec/web/dist/aec-web.wasm` in Node V8 and verifies all 5 canonical buildings,
-live HXON editing, `HxonAssist` completions/hover/diagnostics/symbols, and DXF R12 + SVG sheet exports.
+live HXON editing, `HxonAssist` completions/hover/diagnostics/symbols, and DXF R12 + SVG + PDF/A-2b sheet exports.
 
 ## Run Locally in a Browser
 

@@ -1,5 +1,6 @@
 import aec.web.AecWebConfigurator;
 import aec.web.AecWebMain;
+import std.encoding.Base64;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -312,12 +313,39 @@ class AecWebViewerTests {
       Expect.that(getString(svgRes, "filename").endsWith(".svg"), '$presetId SVG filename');
       final svg = getString(svgRes, "content");
       Expect.that(svg.startsWith("<svg ") && svg.contains("</svg>"), '$presetId valid SVG');
+
+      // Export PDF/A-2b via JSON op (base64-encoded pure-Haxe SheetPdf bytes)
+      final pdfRes =
+        asObject(AecWebMain.dispatchJson('{"op":"exportSheet","presetId":"$presetId","sheetId":"$sheetId","format":"pdf"}'));
+      Expect.that(getBool(pdfRes, "ok"), '$presetId PDF export failed: ${pdfRes.string("error") ?? ""}');
+      Expect.equal(getString(pdfRes, "mimeType"), "application/pdf");
+      Expect.equal(getString(pdfRes, "encoding"), "base64");
+      Expect.that(getString(pdfRes, "filename").endsWith(".pdf"), '$presetId PDF filename');
+      final decodedPdf = switch Base64.decode(getString(pdfRes, "content")) {
+        case Ok(bytes): bytes;
+        case Err(e): throw new Exception('$presetId PDF base64 decode failed: $e');
+      };
+      Expect.that(decodedPdf.length > 1000, '$presetId PDF byte length');
+      final pdfAscii = bytesToLatin1(decodedPdf);
+      Expect.that(pdfAscii.startsWith("%PDF-1.7"), '$presetId PDF-1.7 header');
+      Expect.that(pdfAscii.contains("OutputIntent"), '$presetId PDF OutputIntent');
+      Expect.that(pdfAscii.contains("GTS_PDFA1"), '$presetId PDF GTS_PDFA1');
+      Expect.that(pdfAscii.contains("pdfaid:part"), '$presetId PDF XMP pdfaid:part');
     }
 
     // Unsupported format returns structured ok=false
     final badFmt =
       asObject(AecWebMain.dispatchJson('{"op":"exportSheet","presetId":"housing-t2","sheetNumber":"A101","format":"bmp"}'));
     Expect.that(!getBool(badFmt, "ok"));
+  }
+
+  static function bytesToLatin1(bytes:std.bytes.Bytes):String {
+    final buf = new std.text.StringBuilder();
+    for (i in 0...bytes.length) {
+      final b = bytes.get(i);
+      buf.appendChar(b >= 32 && b < 127 ? b : 32);
+    }
+    return buf.toString();
   }
 
   static function main():Int {

@@ -174,7 +174,7 @@ console.log(
     `error-diag=${diagAssist.diagnostics.length}`
 );
 
-// Test op: "exportSheet" (DXF R12 + SVG across Casa Pátio T2 and Casa Serra T3)
+// Test op: "exportSheet" (DXF R12 + SVG + PDF/A-2b across Casa Pátio T2 and Casa Serra T3)
 for (const presetId of ["housing-t2", "housing-two-storey-hip"]) {
   const ev = engine.evaluatePreset(presetId);
   assert.equal(ev.ok, true);
@@ -197,10 +197,24 @@ for (const presetId of ["housing-t2", "housing-two-storey-hip"]) {
   assert.ok(svgRes.filename.endsWith(".svg"), `${presetId} SVG filename`);
   assert.ok(svgRes.content.startsWith("<svg ") && svgRes.content.includes("</svg>"), `${presetId} valid SVG`);
 
+  const pdfRes = engine.exportSheet({ presetId, sheetId: firstSheet.id, format: "pdf" });
+  assert.equal(pdfRes.ok, true, `${presetId} PDF export failed: ${pdfRes.error || ""}`);
+  assert.equal(pdfRes.mimeType, "application/pdf");
+  assert.equal(pdfRes.encoding, "base64");
+  assert.ok(pdfRes.filename.endsWith(".pdf"), `${presetId} PDF filename`);
+  const pdfBuf = Buffer.from(pdfRes.content, "base64");
+  assert.ok(pdfBuf.length > 1000, `${presetId} PDF byte length`);
+  const pdfLatin1 = pdfBuf.toString("latin1");
+  assert.ok(pdfLatin1.startsWith("%PDF-1.7"), `${presetId} PDF-1.7 header`);
+  assert.ok(pdfLatin1.includes("OutputIntent"), `${presetId} PDF OutputIntent`);
+  assert.ok(pdfLatin1.includes("GTS_PDFA1"), `${presetId} PDF GTS_PDFA1`);
+  assert.ok(pdfLatin1.includes("pdfaid:part"), `${presetId} PDF XMP pdfaid:part`);
+
   console.log(
     `  [OK] export-sheet             ${presetId.padEnd(24)} ${dxfRes.filename} (${(dxfRes.content.length / 1024).toFixed(1)} KB DXF R12) | ` +
-      `${svgRes.filename} (${(svgRes.content.length / 1024).toFixed(1)} KB SVG)`
+      `${svgRes.filename} (${(svgRes.content.length / 1024).toFixed(1)} KB SVG) | ` +
+      `${pdfRes.filename} (${(pdfBuf.length / 1024).toFixed(1)} KB PDF/A-2b)`
   );
 }
 
-console.log("All 5 canonical buildings + live HXON edits + HxonAssist + DXF/SVG sheet exports verified in Wasm-GC.");
+console.log("All 5 canonical buildings + live HXON edits + HxonAssist + DXF/SVG/PDF-A sheet exports verified in Wasm-GC.");

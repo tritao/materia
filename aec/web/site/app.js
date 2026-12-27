@@ -173,12 +173,13 @@ function bindUiEvents() {
     state.viewport.setWireframe(active);
   });
 
-  // 2D SVG zoom & sheet exports (SVG + DXF R12)
+  // 2D SVG zoom & sheet exports (SVG + DXF R12 + PDF/A-2b)
   el("svg-zoom-in").addEventListener("click", () => setSvgZoom(state.svgZoom * 1.2));
   el("svg-zoom-out").addEventListener("click", () => setSvgZoom(state.svgZoom / 1.2));
   el("svg-zoom-reset").addEventListener("click", () => setSvgZoom(1.0));
   el("download-svg-btn").addEventListener("click", () => downloadActiveSheet("svg"));
   el("download-dxf-btn").addEventListener("click", () => downloadActiveSheet("dxf"));
+  el("download-pdf-btn").addEventListener("click", () => downloadActiveSheet("pdf"));
 
   // HXON live editing & HxonAssist intelligence
   const editor = el("hxon-editor");
@@ -889,6 +890,7 @@ function triggerDownload(content, mimeType, filename, encoding = "utf-8") {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(a.href);
+  return blob.size;
 }
 
 function downloadHxon() {
@@ -914,8 +916,8 @@ function downloadActiveSheet(format) {
     statusEl.textContent = `Export failed: ${(res && res.error) || "unknown error"}`;
     return;
   }
-  triggerDownload(res.content, res.mimeType, res.filename, res.encoding || "utf-8");
-  const kb = (res.content.length / 1024).toFixed(1);
+  const byteSize = triggerDownload(res.content, res.mimeType, res.filename, res.encoding || "utf-8");
+  const kb = (byteSize / 1024).toFixed(1);
   statusEl.textContent = `Exported ${res.filename} (${kb} KB · ${dt.toFixed(0)} ms)`;
 }
 
