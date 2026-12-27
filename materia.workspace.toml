@@ -46,6 +46,7 @@ aec-web = { path = "aec/web" }
 animkit = { path = "sim/animkit" }
 app = { path = "app" }
 archkit = { path = "aec/archkit" }
+"archkit.commands" = { path = "aec/archkit/commands" }
 archkit-ifc = { path = "aec/archkit/ifc" }
 codes-pt = { path = "aec/codes-pt" }
 bimkit = { path = "aec/bimkit" }
@@ -61,6 +62,7 @@ cadkit = { path = "core/cadkit" }
 camkit = { path = "manufacturing/camkit" }
 casting-shop = { path = "machines/casting-shop" }
 cnckit = { path = "manufacturing/cnckit" }
+"cnckit.commands" = { path = "manufacturing/cnckit/commands" }
 collisionkit = { path = "core/collisionkit" }
 collisionkit-native = { path = "core/collisionkit/native" }
 componentkit = { path = "core/componentkit" }
@@ -192,9 +194,11 @@ sensorkit-render = { path = "robotics/sensorkit/render" }
 sensorkit-wire = { path = "robotics/sensorkit/sensor_io" }
 simkit = { path = "sim/simkit" }
 simkit-assembly = { path = "sim/simkit/assembly" }
+"simkit.commands" = { path = "sim/simkit/commands" }
 spatialkit = { path = "core/spatialkit" }
 stockkit = { path = "manufacturing/stockkit" }
 stockkit-cad = { path = "manufacturing/stockkit/cad" }
+"stockkit.commands" = { path = "manufacturing/stockkit/commands" }
 supplykit = { path = "core/supplykit" }
 terrainkit = { path = "aec/terrainkit" }
 toolpathkit = { path = "manufacturing/toolpathkit" }
@@ -214,8 +218,8 @@ layers = [
   ["core/*"],
   ["terrainkit", "projectkit", "projectkit.authoring", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "scenekit", "scenekit-gizmo", "sensorkit-laser"],
   ["manufacturing/*", "robotics/*", "sensorkit-wire", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render", "projectkit.drawing"],
-  ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands"],
-  ["robotics/robotkit/*", "cadkit.commands", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
+  ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit", "simkit-assembly", "projectkit.commands", "cnckit.commands", "stockkit.commands", "simkit.commands"],
+  ["robotics/robotkit/*", "archkit.commands", "cadkit.commands", "codes-pt", "framingkit.authoring", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "machinekit-catalog", "machinekit-core", "machinekit-operator", "machinekit-panels"],
   ["bimkit.geometry", "machinekit-component", "machinekit-actuator"],
   ["machinekit-standard", "machinekit-fluid", "machinekit-power"],
   ["machinekit-transmission", "machinekit-design"],

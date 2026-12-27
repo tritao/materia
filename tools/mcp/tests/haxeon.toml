@@ -7,12 +7,16 @@ name = "materia-mcp-tests"
 
 [dependencies]
 archkit = { workspace = true }
+"archkit.commands" = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.commands" = { workspace = true }
 cnckit = { workspace = true }
+"cnckit.commands" = { workspace = true }
 materia-mcp = { workspace = true }
 projectkit = { workspace = true }
 "projectkit.commands" = { workspace = true }
 simkit = { workspace = true }
+"simkit.commands" = { workspace = true }
 stockkit = { workspace = true }
+"stockkit.commands" = { workspace = true }
 toolpathkit = { workspace = true }

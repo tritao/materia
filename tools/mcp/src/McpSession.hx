@@ -1,8 +1,8 @@
 import AecMcpCommands.AecCommandHandler;
 import AecMcpCommands.aecCommands;
 import DrawingMcpCommands.McpDrawingSourceProvider;
-import archkit.ArchCommandHandler;
-import archkit.ArchCommandService.archCommands;
+import archkit.commands.ArchCommandHandler;
+import archkit.commands.ArchCommandService.archCommands;
 import archkit.Plan;
 import cadkit.commands.AssemblyCommandHandler;
 import cadkit.commands.AssemblyCommandService.assemblyCommands;

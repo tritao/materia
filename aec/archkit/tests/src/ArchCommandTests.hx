@@ -1,6 +1,6 @@
-import archkit.ArchCommandHandler;
-import archkit.ArchCommandService;
-import archkit.ArchCommandService.archCommands;
+import archkit.commands.ArchCommandHandler;
+import archkit.commands.ArchCommandService;
+import archkit.commands.ArchCommandService.archCommands;
 import archkit.Plan;
 import std.fs.Files;
 import std.fs.TempDir;

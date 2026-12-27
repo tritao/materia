@@ -1,4 +1,4 @@
-package archkit;
+package archkit.commands;
 
 import std.rpc.ServiceDispatch;
 

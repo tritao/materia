@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "cnckit.commands"
+
+[package]
+name = "cnckit.commands"
+
+[dependencies]
+cnckit = { workspace = true }
+spatialkit = { workspace = true }
+toolpathkit = { workspace = true }

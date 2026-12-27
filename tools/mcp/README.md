@@ -5,7 +5,7 @@ Offers the commands of these services to an MCP client over standard input and o
 | Commands | Service | Reads its changes back with |
 | --- | --- | --- |
 | `project.*` | `projectkit.commands.ProjectCommandService` | `project.read_assembly_hxon`, `project.save` |
-| `arch.*` | `archkit.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
+| `arch.*` | `archkit.commands.ArchCommandService` | `arch.read_hxon`, `arch.save_plan` |
 | `aec.*` | `AecMcpCommands.AecCommandService` | `aec.check_house`, `aec.budget`, `aec.export_sheets`, `aec.site_check` |
 | `cad.*` | `cadkit.commands.CadCommandService`, `projectkit.commands.DrawingCommandService` | `cad.open_hxon` (`path`/`source`), `cad.validate_hxon` (`path`/`source`), `cad.read_hxon`, `cad.inspect_hxon`, `cad.inspect_topology`, `cad.check_fast_preview`, `cad.render_views_svg`, `cad.export_drawing`, `cad.save_document`, `cad.export_step`, `cad.export_stl`, `cad.export_sheet_flat` |
 | `assembly.*` | `cadkit.commands.AssemblyCommandService` | `assembly.read_definition`, `project.save` |

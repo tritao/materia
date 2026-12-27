@@ -7,10 +7,12 @@ name = "materia-mcp"
 
 [dependencies]
 archkit = { workspace = true }
+"archkit.commands" = { workspace = true }
 "bimkit.core" = { workspace = true }
 cadkit = { workspace = true }
 "cadkit.commands" = { workspace = true }
 cnckit = { workspace = true }
+"cnckit.commands" = { workspace = true }
 codes-pt = { workspace = true }
 deliverykit = { workspace = true }
 drawingkit = { workspace = true }
@@ -21,8 +23,10 @@ projectkit = { workspace = true }
 "projectkit.authoring" = { workspace = true }
 "projectkit.commands" = { workspace = true }
 simkit = { workspace = true }
+"simkit.commands" = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }
+"stockkit.commands" = { workspace = true }
 supplykit = { workspace = true }
 toolpathkit = { workspace = true }
 

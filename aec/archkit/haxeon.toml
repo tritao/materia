@@ -4,6 +4,7 @@ rootPackage = "archkit"
 
 [package]
 name = "archkit"
+friends = ["archkit.commands"]
 
 [dependencies]
 "terrainkit" = { workspace = true }

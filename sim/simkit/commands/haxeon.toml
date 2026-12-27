@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "nativekit.sim.commands"
+
+[package]
+name = "simkit.commands"
+
+[dependencies]
+scenekit = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }

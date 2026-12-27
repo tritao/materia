@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "stockkit.commands"
+
+[package]
+name = "stockkit.commands"
+
+[dependencies]
+spatialkit = { workspace = true }
+stockkit = { workspace = true }
+toolpathkit = { workspace = true }

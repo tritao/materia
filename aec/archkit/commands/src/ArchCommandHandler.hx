@@ -1,6 +1,8 @@
-package archkit;
+package archkit.commands;
 
-import archkit.ArchCommandService;
+import archkit.Plan;
+import archkit.PlanTransaction;
+import archkit.commands.ArchCommandService;
 import bimkit.core.Boundary.Face;
 import std.bytes.Bytes;
 import std.fs.Files;
